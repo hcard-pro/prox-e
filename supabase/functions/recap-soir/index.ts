@@ -1,18 +1,18 @@
 // Prox-e — Edge Function Supabase : récap des commandes du lendemain (via Resend)
 // Appelée toutes les heures par pg_cron. Chaque boutique reçoit son récap à l'heure
-// choisie dans Réglages (tenant_branding.recap_*), une seule fois par jour (recap_sent_on).
+// choisie dans Réglages (table privée tenant_recap), une seule fois par jour (recap_sent_on).
 // Secrets utilisés : RESEND_API_KEY, MAIL_FROM (déjà définis pour send-order-email).
 // ?dry=1 : simulation sans envoi (renvoie ce qui serait envoyé maintenant).
 import { createClient } from "npm:@supabase/supabase-js@2";
 const TZ = "Europe/Paris";
-const dayKey = (d) => new Date(d).toLocaleDateString("sv-SE", { timeZone: TZ });
-const heure = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
-const eur = (c) => ((c || 0) / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const dayKey = (d: any) => new Date(d).toLocaleDateString("sv-SE", { timeZone: TZ });
+const heure = (iso: any) => new Date(iso).toLocaleTimeString("fr-FR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+const eur = (c: any) => ((c || 0) / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+const esc = (s: any) => String(s ?? "").replace(/[&<>"]/g, (c: string) => (({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }) as any)[c]);
 
 // Les commentaires d'articles sont stockés dans orders.note sous la forme « Nom : commentaire »
 function splitNote(note: any, items: any[]) {
-  const rest = [];
+  const rest: string[] = [];
   String(note || "").split("\n").forEach((l) => {
     const it = items.find((i) => !i.comment && l.startsWith(i.name + " : "));
     if (it) it.comment = l.slice(it.name.length + 3).trim();
@@ -29,7 +29,7 @@ function dayBlock(date: string, cmds: any[]) {
   const h2 = 'style="font-size:15px;margin:18px 0 6px;padding:3px 8px;background:#eee;border-left:4px solid #111"';
 
   // 1. Total par produit
-  const agg = {};
+  const agg: any = {};
   cmds.forEach((o) => o.items.forEach((i) => {
     const a = (agg[i.name] = agg[i.name] || { q: 0, com: [] });
     a.q += i.qty;
@@ -39,7 +39,7 @@ function dayBlock(date: string, cmds: any[]) {
     `<tr><td ${td}>${box}</td><td ${td}>${esc(n)}${a.com.map((c) => `<div style="font-size:12px;color:#555">↳ ${esc(c)}</div>`).join("")}</td><td ${td}><b style="font-size:16px">${a.q}</b></td></tr>`).join("");
 
   // 2. Sur-mesure
-  const cakes = [];
+  const cakes: any[] = [];
   cmds.forEach((o) => o.cakes.forEach((c) => cakes.push({ c, o })));
   const ck = cakes.map(({ c, o }) => `<div style="border:1.5px solid #111;border-radius:6px;padding:6px 10px;margin-bottom:8px">
     <b>${box} ${heure(o.pickup_at)} · n° ${esc(o.number)} · ${esc(o.customer_name)}</b> ${esc(o.customer_phone || "")}
@@ -153,20 +153,21 @@ Deno.serve(async (req) => {
 
     const [{ data: t }, { data: br }] = await Promise.all([
       sb.from("tenants").select("name").eq("id", tenantId).maybeSingle(),
-      sb.from("tenant_branding").select("recap_email,legal_email,recap_manual_at").eq("tenant_id", tenantId).maybeSingle(),
+      sb.from("tenant_recap").select("recap_email,recap_manual_at").eq("tenant_id", tenantId).maybeSingle(),
     ]);
+    const { data: lg } = await sb.from("tenant_branding").select("legal_email").eq("tenant_id", tenantId).maybeSingle();
     const to = splitMails(br?.recap_email);
     if (!to.length) return json({ error: "Aucune adresse e-mail de récap enregistrée" }, 400);
     // Anti-abus : un envoi manuel toutes les 30 secondes maximum
     if (br?.recap_manual_at && now.getTime() - new Date(br.recap_manual_at).getTime() < 30e3)
       return json({ error: "Patientez quelques secondes avant un nouvel envoi" }, 429);
-    await sb.from("tenant_branding").update({ recap_manual_at: now.toISOString() }).eq("tenant_id", tenantId);
+    await sb.from("tenant_recap").update({ recap_manual_at: now.toISOString() }).eq("tenant_id", tenantId);
 
     try {
       const days = await loadDays(sb, tenantId, dates);
       const total = days.reduce((s, d) => s + d.cmds.length, 0);
       const titre = nb === 1 ? `Commandes du ${fmtCourt(start)}` : `Commandes du ${fmtCourt(dates[0])} au ${fmtCourt(dates[nb - 1])}`;
-      await sendMail(to, `📋 ${titre} — ${total} commande(s) — ${t?.name || ""}`, recapHTML(t?.name || "", titre, days), br?.legal_email || undefined);
+      await sendMail(to, `📋 ${titre} — ${total} commande(s) — ${t?.name || ""}`, recapHTML(t?.name || "", titre, days), lg?.legal_email || undefined);
       return json({ ok: true, commandes: total, destinataires: to.length });
     } catch (e) {
       return json({ error: "Envoi impossible : " + String((e as Error).message || e) }, 502);
@@ -175,7 +176,7 @@ Deno.serve(async (req) => {
 
   // ---------- Envoi automatique du soir (pg_cron, toutes les heures) ----------
   const hParis = Number(now.toLocaleString("en-GB", { timeZone: TZ, hour: "2-digit", hour12: false }));
-  let qb = sb.from("tenant_branding").select("tenant_id,recap_email,recap_hour,recap_sent_on,legal_email")
+  let qb = sb.from("tenant_recap").select("tenant_id,recap_email,recap_hour,recap_sent_on")
     .eq("recap_auto", true).not("recap_email", "is", null);
   if (!dry) qb = qb.lte("recap_hour", hParis);
   const { data: brands, error } = await qb;
@@ -186,20 +187,21 @@ Deno.serve(async (req) => {
     try {
       const { data: t } = await sb.from("tenants").select("name").eq("id", b.tenant_id).maybeSingle();
       if (!t) continue;
+      const { data: lg } = await sb.from("tenant_branding").select("legal_email").eq("tenant_id", b.tenant_id).maybeSingle();
       const days = await loadDays(sb, b.tenant_id, [demain]);
       const n = days[0].cmds.length;
       const to = splitMails(b.recap_email);
       if (dry) { out.push({ destinataires: to.length, commandes: n }); continue; }
 
-      const { data: locked } = await sb.from("tenant_branding").update({ recap_sent_on: today })
+      const { data: locked } = await sb.from("tenant_recap").update({ recap_sent_on: today })
         .eq("tenant_id", b.tenant_id).or(`recap_sent_on.is.null,recap_sent_on.neq.${today}`).select("tenant_id");
       if (!locked || !locked.length) continue;
       try {
         await sendMail(to, n ? `📋 ${n} commande(s) pour demain — ${t.name}` : `📋 Aucune commande pour demain — ${t.name}`,
-          recapHTML(t.name, `Commandes du ${fmtCourt(demain)}`, days), b.legal_email || undefined);
+          recapHTML(t.name, `Commandes du ${fmtCourt(demain)}`, days), lg?.legal_email || undefined);
         out.push({ envoye: n });
       } catch (e) {
-        await sb.from("tenant_branding").update({ recap_sent_on: b.recap_sent_on }).eq("tenant_id", b.tenant_id);
+        await sb.from("tenant_recap").update({ recap_sent_on: b.recap_sent_on }).eq("tenant_id", b.tenant_id);
         out.push({ erreur: String(e) });
       }
     } catch (e) { out.push({ erreur: String(e) }); }

@@ -1387,7 +1387,7 @@ const isOwner=t=>!!(t&&AUTH.profile&&AUTH.profile.role==='shop'&&AUTH.profile.te
 /* ---------- données ---------- */
 let D=null,ADM=null,LOAD={};
 const mapPoster=x=>{x=x&&typeof x==='object'?x:{};return{on:!!x.on,productId:x.productId||null,image:x.image||null,title:String(x.title||''),text:String(x.text||''),price:Number.isFinite(x.price)?x.price:null,badge:String(x.badge==null?'Nouveauté':x.badge)};};
-const mapBranding=b=>({cover:b&&b.cover_url||null,primary:b&&b.color_primary||DEF.primary,bg:b&&b.color_bg||DEF.bg,accent:b&&b.color_accent||DEF.accent,tagline:b&&b.tagline||'',cakeHero:b&&b.cake_hero_url||null,legalName:b&&b.legal_name||'',legalAddress:b&&b.legal_address||'',legalEmail:b&&b.legal_email||'',retention:b&&b.retention_months||3,poster:mapPoster(b&&b.poster),hours:mapHours(b&&b.hours),fulfillment:b&&b.fulfillment||null,onlinePay:!!(b&&b.online_payment),recapEmail:b&&b.recap_email||'',recapAuto:!(b&&b.recap_auto===false),recapHour:b&&b.recap_hour!=null?b.recap_hour:20});
+const mapBranding=b=>({cover:b&&b.cover_url||null,primary:b&&b.color_primary||DEF.primary,bg:b&&b.color_bg||DEF.bg,accent:b&&b.color_accent||DEF.accent,tagline:b&&b.tagline||'',cakeHero:b&&b.cake_hero_url||null,legalName:b&&b.legal_name||'',legalAddress:b&&b.legal_address||'',legalEmail:b&&b.legal_email||'',retention:b&&b.retention_months||3,poster:mapPoster(b&&b.poster),hours:mapHours(b&&b.hours),fulfillment:b&&b.fulfillment||null,onlinePay:!!(b&&b.online_payment),recapEmail:'',recapAuto:true,recapHour:20});
 /* ---------- réglages techniques par boutique (modifiables par l'administrateur) ---------- */
 const SETTINGS_DEF=[
   ['lead','Délai minimum avant retrait','minutes',30,0,1440,'Temps de préparation d’une commande classique.'],
@@ -1600,7 +1600,10 @@ async function loadShop(slug){
 }
 /* réglages techniques : lus à part, sans jamais bloquer la borne si la colonne n'est pas accessible */
 async function loadSettings(id){try{const {data,error}=await sb.from('tenants').select('settings').eq('id',id).maybeSingle();return !error&&data&&data.settings&&typeof data.settings==='object'?data.settings:null;}catch(e){return null;}}
-async function reloadBranding(d=D){d.t.branding=mapBranding(await q(sb.from('tenant_branding').select('*').eq('tenant_id',d.t.id).maybeSingle()));}
+async function reloadBranding(d=D){d.t.branding=mapBranding(await q(sb.from('tenant_branding').select('*').eq('tenant_id',d.t.id).maybeSingle()));await reloadRecap(d);}
+/* réglages du récap : table privée (lisible uniquement par la boutique connectée) */
+async function reloadRecap(d=D){try{const {data}=await sb.from('tenant_recap').select('recap_email,recap_auto,recap_hour').eq('tenant_id',d.t.id).maybeSingle();
+  if(data)Object.assign(d.t.branding,{recapEmail:data.recap_email||'',recapAuto:data.recap_auto!==false,recapHour:data.recap_hour!=null?data.recap_hour:20});}catch(e){}}
 async function reloadCats(d=D){d.t.categories=(await q(sb.from('categories').select('*').eq('tenant_id',d.t.id).order('position').order('name'))).map(c=>({id:c.id,name:c.name,position:c.position}));}
 async function reloadProducts(d=D){d.t.products=(await q(sb.from('products').select('*').eq('tenant_id',d.t.id).order('position').order('created_at'))).map(mapProduct);}
 async function reloadCake(d=D){const o=await q(sb.from('cake_options').select('*').eq('tenant_id',d.t.id).order('position'));d.t.cake={sizes:o.filter(x=>x.kind==='size').map(mapOpt),flavors:o.filter(x=>x.kind==='flavor').map(mapOpt),decos:o.filter(x=>x.kind==='deco').map(mapOpt)};
@@ -2947,7 +2950,7 @@ function rgpdCard(t){const b=t.branding;const miss=!b.legalName||!b.legalAddress
   <label class="field">Durée de conservation des commandes<select name="retention_months">${[1,3,6,12].map(n=>`<option value="${n}" ${b.retention===n?'selected':''}>${n} mois</option>`).join('')}</select><span class="hint">Les commandes plus anciennes sont supprimées automatiquement chaque nuit.</span></label>
   <div class="row" style="align-items:center"><button class="btn" type="submit">${ic('check')}Enregistrer</button><button type="button" class="btn-link" data-act="previewPrivacy">${ic('eye')} Voir la politique de confidentialité</button></div>
   </form></div></div>`;}
-const RECAP_SQL_MSG='Mise à jour de la base nécessaire : exécutez une fois dans Supabase (SQL Editor) : alter table tenant_branding add column if not exists recap_email text, add column if not exists recap_auto boolean default true, add column if not exists recap_hour int default 20;';
+const RECAP_SQL_MSG='Enregistrement impossible : reconnectez cet appareil avec le compte de la boutique, puis réessayez.';
 function recapCard(t){const b=t.branding;
   return `<div class="card"><div class="card-h"><div><h2>Récap des commandes du lendemain</h2><p class="muted small">Chaque soir, la liste des commandes du lendemain (à produire, sur-mesure, retraits par heure) est envoyée par e-mail, prête à imprimer.</p></div><div class="row" style="gap:.5rem;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-sec" data-act="printTomorrow">${ic('printer')}Imprimer demain</button><button class="btn btn-sec" data-act="recapSend" data-days="1" ${b.recapEmail?'':'disabled title="Enregistrez d’abord une adresse"'}>${ic('mail')}Envoyer demain</button><button class="btn btn-sec" data-act="recapSend" data-days="7" ${b.recapEmail?'':'disabled title="Enregistrez d’abord une adresse"'}>${ic('mail')}Envoyer les 7 prochains jours</button></div></div><div class="card-b">
   <form data-form="saveRecap" class="stack">
@@ -3559,7 +3562,7 @@ const FORMS={
     if(bad)return toast('Adresse e-mail invalide : '+bad);
     const auto=fd.get('recap_auto')==='on',hour=Number(fd.get('recap_hour'))||20;
     if(auto&&!list.length)return toast('Indiquez au moins une adresse e-mail pour recevoir le récap.');
-    try{await patchBranding({recap_email:list.join(', ')||null,recap_auto:auto,recap_hour:hour});}
+    try{await q(sb.from('tenant_recap').upsert({tenant_id:D.t.id,recap_email:list.join(', ')||null,recap_auto:auto,recap_hour:hour,updated_at:new Date().toISOString()},{onConflict:'tenant_id'}).select('tenant_id'));await reloadRecap();}
     catch(e){return toast(/recap_/i.test((e&&e.message)||'')?RECAP_SQL_MSG:errMsg(e));}
     toast(auto?`Récap enregistré : envoi chaque soir à ${hour} h.`:'Récap enregistré (envoi automatique désactivé).');render();},
   async saveLegal(f,fd){
