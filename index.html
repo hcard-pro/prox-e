@@ -1387,7 +1387,7 @@ const isOwner=t=>!!(t&&AUTH.profile&&AUTH.profile.role==='shop'&&AUTH.profile.te
 /* ---------- données ---------- */
 let D=null,ADM=null,LOAD={};
 const mapPoster=x=>{x=x&&typeof x==='object'?x:{};return{on:!!x.on,productId:x.productId||null,image:x.image||null,title:String(x.title||''),text:String(x.text||''),price:Number.isFinite(x.price)?x.price:null,badge:String(x.badge==null?'Nouveauté':x.badge)};};
-const mapBranding=b=>({cover:b&&b.cover_url||null,primary:b&&b.color_primary||DEF.primary,bg:b&&b.color_bg||DEF.bg,accent:b&&b.color_accent||DEF.accent,tagline:b&&b.tagline||'',cakeHero:b&&b.cake_hero_url||null,legalName:b&&b.legal_name||'',legalAddress:b&&b.legal_address||'',legalEmail:b&&b.legal_email||'',retention:b&&b.retention_months||3,poster:mapPoster(b&&b.poster),hours:mapHours(b&&b.hours),fulfillment:b&&b.fulfillment||null,onlinePay:!!(b&&b.online_payment)});
+const mapBranding=b=>({cover:b&&b.cover_url||null,primary:b&&b.color_primary||DEF.primary,bg:b&&b.color_bg||DEF.bg,accent:b&&b.color_accent||DEF.accent,tagline:b&&b.tagline||'',cakeHero:b&&b.cake_hero_url||null,legalName:b&&b.legal_name||'',legalAddress:b&&b.legal_address||'',legalEmail:b&&b.legal_email||'',retention:b&&b.retention_months||3,poster:mapPoster(b&&b.poster),hours:mapHours(b&&b.hours),fulfillment:b&&b.fulfillment||null,onlinePay:!!(b&&b.online_payment),recapEmail:b&&b.recap_email||'',recapAuto:!(b&&b.recap_auto===false),recapHour:b&&b.recap_hour!=null?b.recap_hour:20});
 /* ---------- réglages techniques par boutique (modifiables par l'administrateur) ---------- */
 const SETTINGS_DEF=[
   ['lead','Délai minimum avant retrait','minutes',30,0,1440,'Temps de préparation d’une commande classique.'],
@@ -2650,7 +2650,7 @@ function tabOrders(t){
   const selD=new Date(B.day+'T12:00');
   return `<div class="stats">${stats.map(([i,l,v])=>`<div class="card stat"><div class="lbl">${ic(i)}${l}</div><div class="val">${v}</div></div>`).join('')}</div>
   <div class="card"><div class="card-h"><h2>Semaine du ${fm(days[0])} au ${fm(days[6])}</h2><div class="weeknav"><button class="icon-btn" data-act="weekNav" data-d="-1" aria-label="Semaine précédente">${ic('left')}</button><button class="btn btn-sec" data-act="weekToday">Aujourd’hui</button><button class="icon-btn" data-act="weekNav" data-d="1" aria-label="Semaine suivante">${ic('right')}</button></div></div><div class="calwrap"><div class="cal">${cols}</div></div></div>
-  <div class="card"><div class="card-h"><div><h2>Production du ${selD.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</h2><p class="muted small">Sélectionnez un jour dans le calendrier pour changer de date.</p></div><button class="btn btn-sec" data-act="printDay" ${dos.length?'':'disabled'}>${ic('printer')}Imprimer la journée</button></div><div class="card-b">
+  <div class="card"><div class="card-h"><div><h2>Production du ${selD.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</h2><p class="muted small">Sélectionnez un jour dans le calendrier pour changer de date.</p></div><button class="btn btn-sec" data-act="printDay" ${dos.length?'':'disabled'}>${ic('printer')}Imprimer la journée</button><button class="btn btn-sec" data-act="printTomorrow">${ic('printer')}Imprimer demain</button></div><div class="card-b">
   ${dos.length?`<div class="prep"><div><h3>Produits du catalogue</h3>${gOrder.length?gOrder.map(g=>`<div class="prep-g"><h4>${esc(g)} <span class="muted small">${Object.values(agg[g]).reduce((a,b)=>a+b,0)} pièce${Object.values(agg[g]).reduce((a,b)=>a+b,0)>1?'s':''}</span></h4><ul class="qlist">${Object.entries(agg[g]).sort((a,b)=>b[1]-a[1]).map(([n,q2])=>`<li><span>${esc(n)}${(com[n]||[]).map(c=>`<span class="pcom">n° ${c.num}, ${esc(c.who)} : ${esc(c.txt)}</span>`).join('')}</span><b>${q2}</b></li>`).join('')}</ul></div>`).join(''):'<p class="muted">Aucun.</p>'}</div>
   <div><h3>Gâteaux sur-mesure</h3>${cakes.length?cakes.map(({c,o})=>`<div class="note"><b>${fmtT(o.pickupAt)}, ${esc(o.customer)}</b><p>${esc(cakeSummary(c))}</p>${c.note?`<p class="muted">Remarque : ${esc(c.note)}</p>`:''}</div>`).join(''):'<p class="muted">Aucun.</p>'}</div></div>`:'<div class="empty">Aucune commande à retirer ce jour-là.</div>'}</div></div>`;
 }
@@ -2947,6 +2947,15 @@ function rgpdCard(t){const b=t.branding;const miss=!b.legalName||!b.legalAddress
   <label class="field">Durée de conservation des commandes<select name="retention_months">${[1,3,6,12].map(n=>`<option value="${n}" ${b.retention===n?'selected':''}>${n} mois</option>`).join('')}</select><span class="hint">Les commandes plus anciennes sont supprimées automatiquement chaque nuit.</span></label>
   <div class="row" style="align-items:center"><button class="btn" type="submit">${ic('check')}Enregistrer</button><button type="button" class="btn-link" data-act="previewPrivacy">${ic('eye')} Voir la politique de confidentialité</button></div>
   </form></div></div>`;}
+const RECAP_SQL_MSG='Mise à jour de la base nécessaire : exécutez une fois dans Supabase (SQL Editor) : alter table tenant_branding add column if not exists recap_email text, add column if not exists recap_auto boolean default true, add column if not exists recap_hour int default 20;';
+function recapCard(t){const b=t.branding;
+  return `<div class="card"><div class="card-h"><div><h2>Récap des commandes du lendemain</h2><p class="muted small">Chaque soir, la liste des commandes du lendemain (à produire, sur-mesure, retraits par heure) est envoyée par e-mail, prête à imprimer.</p></div><button class="btn btn-sec" data-act="printTomorrow">${ic('printer')}Imprimer demain</button></div><div class="card-b">
+  <form data-form="saveRecap" class="stack">
+  <label class="field">E-mail(s) qui reçoivent le récap<input name="recap_email" value="${esc(b.recapEmail)}" maxlength="300" placeholder="Ex. : moi@gmail.com, labo@maboutique.fr" autocomplete="email"><span class="hint">Plusieurs adresses possibles, séparées par une virgule.</span></label>
+  <label class="field">Heure d’envoi<select name="recap_hour">${[17,18,19,20,21,22].map(h=>`<option value="${h}" ${b.recapHour===h?'selected':''}>${h} h</option>`).join('')}</select></label>
+  <label class="row" style="align-items:center;gap:.5rem"><input type="checkbox" name="recap_auto" ${b.recapAuto?'checked':''}> Envoyer automatiquement chaque soir</label>
+  <div class="row"><button class="btn" type="submit">${ic('check')}Enregistrer</button></div>
+  </form></div></div>`;}
 function hoursCard(t){const h=t.branding.hours,today=dayKey(new Date());
   const cl=h?h.closed.filter(d=>d>=today):[];
   return `<div class="card"><div class="card-h"><div><h2>Horaires d’ouverture</h2><p class="muted small">Les clients ne peuvent choisir un retrait que pendant ces horaires.${h?'':' <b style="color:var(--danger)">Pas encore renseignés : la borne propose actuellement tous les jours de 5 h à 23 h.</b>'}</p></div></div><div class="card-b stack">
@@ -2980,6 +2989,7 @@ function tabBrand(t){const b=t.branding;
   ${hoursCard(t)}
   ${posterCard(t)}
   ${rgpdCard(t)}
+  ${recapCard(t)}
   <div class="card"><div class="card-h"><div><h2>Accès de l’équipe</h2><p class="muted small">La borne n’affiche plus de bouton Production ou Gérant : vos clients ne voient que le catalogue.</p></div></div><div class="card-b stack">
   <div><b>Sur la borne</b><p class="muted small" style="margin:.2rem 0 0">Appui long (environ 2 secondes) sur le logo en haut de l’écran, puis code personnel.</p></div>
   <div><b>Sur une autre tablette ou un téléphone</b> <span class="muted small">(production, comptoir, laboratoire…)</span>
@@ -3428,6 +3438,7 @@ const ACT={
   weekToday(){B.week=startOfWeek(new Date()).toISOString();B.day=dayKey(new Date());render();},
   pickDay(el){B.day=el.dataset.day;render();},
   printDay(){const t=curT();if(t)printProductionDay(t,B.day);},
+  printTomorrow(){const t=curT();if(t)printProductionDay(t,dayKey(addDays(new Date(),1)));},
   async openOrder(el){B.ov='order';B.ovData=el.dataset.id;render();
     const o=curT().orders.find(z=>z.id===el.dataset.id);const paths=[];o&&o.cakes.forEach(c=>c.photos.forEach(p=>{if(!B.photoUrls[p])paths.push(p);}));
     if(paths.length){try{const {data}=await sb.storage.from('inspirations').createSignedUrls(paths,3600);(data||[]).forEach(r=>{if(r.signedUrl)B.photoUrls[r.path]=r.signedUrl;});}catch(e){}if(B.ov==='order')render();}},
@@ -3532,6 +3543,16 @@ const FORMS={
     else toast('Appareil connecté à la boutique.');
     if(K.ov==='shoplogin')K.ov='pin';
     render();},
+  async saveRecap(f,fd){
+    const raw=String(fd.get('recap_email')||'').trim().toLowerCase();
+    const list=raw.split(/[,;\s]+/).filter(Boolean);
+    const bad=list.find(m=>!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(m));
+    if(bad)return toast('Adresse e-mail invalide : '+bad);
+    const auto=fd.get('recap_auto')==='on',hour=Number(fd.get('recap_hour'))||20;
+    if(auto&&!list.length)return toast('Indiquez au moins une adresse e-mail pour recevoir le récap.');
+    try{await patchBranding({recap_email:list.join(', ')||null,recap_auto:auto,recap_hour:hour});}
+    catch(e){return toast(/recap_/i.test((e&&e.message)||'')?RECAP_SQL_MSG:errMsg(e));}
+    toast(auto?`Récap enregistré : envoi chaque soir à ${hour} h.`:'Récap enregistré (envoi automatique désactivé).');render();},
   async saveLegal(f,fd){
     const name=String(fd.get('legal_name')||'').trim(),addr=String(fd.get('legal_address')||'').trim(),mail=String(fd.get('legal_email')||'').trim().toLowerCase();
     const ret=parseInt(fd.get('retention_months'),10)||3;
