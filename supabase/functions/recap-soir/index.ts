@@ -1,34 +1,17 @@
-// Prox-e — Fonction Netlify planifiée : récap des commandes du lendemain par e-mail
-// Emplacement : netlify/functions/recap-soir.mjs
-// Tourne toutes les heures ; chaque boutique reçoit son récap à l'heure choisie
-// dans Réglages > « Récap des commandes du lendemain » (tenant_branding.recap_*).
-//
-// Variables d'environnement à créer sur Netlify :
-//   SUPABASE_SERVICE_KEY  clé « service_role » (Supabase > Project Settings > API) — lecture de toutes les boutiques
-//   RESEND_API_KEY        clé Resend
-//   RECAP_FROM            expéditeur, ex. "Prox-e <recap@proxe-commande.fr>" (domaine vérifié dans Resend)
-
-export const config = { schedule: "0 * * * *" };
-
-const SUPABASE_URL = "https://czbawdiagxttaecqyiiz.supabase.co";
-const KEY = process.env.SUPABASE_SERVICE_KEY;
+// Prox-e — Edge Function Supabase : récap des commandes du lendemain (via Resend)
+// Appelée toutes les heures par pg_cron. Chaque boutique reçoit son récap à l'heure
+// choisie dans Réglages (tenant_branding.recap_*), une seule fois par jour (recap_sent_on).
+// Secrets utilisés : RESEND_API_KEY, MAIL_FROM (déjà définis pour send-order-email).
+// ?dry=1 : simulation sans envoi (renvoie ce qui serait envoyé maintenant).
+import { createClient } from "npm:@supabase/supabase-js@2";
 const TZ = "Europe/Paris";
-
-async function sb(path) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    headers: { apikey: KEY, Authorization: `Bearer ${KEY}` },
-  });
-  if (!r.ok) throw new Error(`Supabase ${r.status} : ${await r.text()}`);
-  return r.json();
-}
-
 const dayKey = (d) => new Date(d).toLocaleDateString("sv-SE", { timeZone: TZ });
 const heure = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 const eur = (c) => ((c || 0) / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // Les commentaires d'articles sont stockés dans orders.note sous la forme « Nom : commentaire »
-function splitNote(note, items) {
+function splitNote(note: any, items: any[]) {
   const rest = [];
   String(note || "").split("\n").forEach((l) => {
     const it = items.find((i) => !i.comment && l.startsWith(i.name + " : "));
@@ -38,7 +21,7 @@ function splitNote(note, items) {
   return rest.join("\n");
 }
 
-function recapHTML(nom, date, cmds) {
+function recapHTML(nom: string, date: string, cmds: any[]) {
   const jour = new Date(date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const box = '<span style="display:inline-block;width:13px;height:13px;border:1.5px solid #111"></span>';
   const td = 'style="border:1px solid #bbb;padding:5px 7px;vertical-align:top;text-align:left"';
@@ -94,44 +77,61 @@ function recapHTML(nom, date, cmds) {
   </body></html>`;
 }
 
-export default async () => {
-  if (!KEY || !process.env.RESEND_API_KEY) { console.error("Variables SUPABASE_SERVICE_KEY / RESEND_API_KEY manquantes"); return; }
+
+Deno.serve(async (req) => {
+  const url = new URL(req.url);
+  const dry = url.searchParams.get("dry") === "1";
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const now = new Date();
-  const hParis = Number(now.toLocaleString("fr-FR", { timeZone: TZ, hour: "2-digit", hour12: false }));
+  const hParis = Number(now.toLocaleString("en-GB", { timeZone: TZ, hour: "2-digit", hour12: false }));
+  const today = dayKey(now);
   const demain = dayKey(now.getTime() + 24 * 3600e3);
 
-  const brands = await sb(`tenant_branding?select=tenant_id,recap_email,recap_hour&recap_auto=eq.true&recap_email=not.is.null&recap_hour=eq.${hParis}`);
-  if (!brands.length) return;
+  let qb = sb.from("tenant_branding").select("tenant_id,recap_email,recap_hour,recap_sent_on")
+    .eq("recap_auto", true).not("recap_email", "is", null);
+  if (!dry) qb = qb.lte("recap_hour", hParis);
+  const { data: brands, error } = await qb;
+  if (error) return Response.json({ error: error.message }, { status: 500 });
 
-  for (const b of brands) {
+  const out: any[] = [];
+  for (const b of (brands || []).filter((x: any) => dry || x.recap_sent_on !== today)) {
     try {
-      const [t] = await sb(`tenants?select=name,status&id=eq.${b.tenant_id}`);
+      const { data: t } = await sb.from("tenants").select("name").eq("id", b.tenant_id).maybeSingle();
       if (!t) continue;
       const from = new Date(now.getTime() - 12 * 3600e3).toISOString();
       const to = new Date(now.getTime() + 60 * 3600e3).toISOString();
-      const rows = await sb(`orders?select=*,order_items(*),order_cakes(*)&tenant_id=eq.${b.tenant_id}` +
-        `&pickup_at=gte.${from}&pickup_at=lte.${to}&status=neq.canceled&order=pickup_at`);
-      const cmds = rows.filter((o) => dayKey(o.pickup_at) === demain).map((o) => {
-        o.items = (o.order_items || []).map((i) => ({ name: i.name, qty: i.qty }));
+      const { data: rows } = await sb.from("orders").select("*, order_items(*), order_cakes(*)")
+        .eq("tenant_id", b.tenant_id).gte("pickup_at", from).lte("pickup_at", to)
+        .neq("status", "canceled").order("pickup_at");
+      const cmds = (rows || []).filter((o: any) => dayKey(o.pickup_at) === demain).map((o: any) => {
+        o.items = (o.order_items || []).map((i: any) => ({ name: i.name, qty: i.qty }));
         o.cakes = o.order_cakes || [];
         o.restNote = splitNote(o.note, o.items);
         return o;
       });
+      const toList = String(b.recap_email).split(/[,;\s]+/).filter(Boolean);
+      if (dry) { out.push({ destinataires: toList.length, commandes: cmds.length }); continue; }
+
+      // Verrou : un seul envoi par jour et par boutique
+      const { data: locked } = await sb.from("tenant_branding").update({ recap_sent_on: today })
+        .eq("tenant_id", b.tenant_id).or(`recap_sent_on.is.null,recap_sent_on.neq.${today}`).select("tenant_id");
+      if (!locked || !locked.length) continue;
 
       const r = await fetch("https://api.resend.com/emails", {
         method: "POST",
-        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          from: process.env.RECAP_FROM || "Prox-e <recap@proxe-commande.fr>",
-          to: b.recap_email.split(/[,;\s]+/).filter(Boolean),
+          from: Deno.env.get("MAIL_FROM"),
+          to: toList,
           subject: cmds.length ? `📋 ${cmds.length} commande(s) pour demain — ${t.name}` : `📋 Aucune commande pour demain — ${t.name}`,
           html: recapHTML(t.name, demain, cmds),
         }),
       });
-      if (!r.ok) console.error(t.name, await r.text());
-      else console.log(`Récap ${demain} envoyé : ${t.name} (${cmds.length} commandes)`);
-    } catch (e) {
-      console.error(b.tenant_id, e.message);
-    }
+      if (!r.ok) {
+        await sb.from("tenant_branding").update({ recap_sent_on: b.recap_sent_on }).eq("tenant_id", b.tenant_id);
+        out.push({ erreur: await r.text() });
+      } else out.push({ envoye: cmds.length });
+    } catch (e) { out.push({ erreur: String(e) }); }
   }
-};
+  return Response.json({ heure: hParis, demain, dry, resultats: out });
+});
