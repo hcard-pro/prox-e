@@ -2650,7 +2650,7 @@ function tabOrders(t){
   const selD=new Date(B.day+'T12:00');
   return `<div class="stats">${stats.map(([i,l,v])=>`<div class="card stat"><div class="lbl">${ic(i)}${l}</div><div class="val">${v}</div></div>`).join('')}</div>
   <div class="card"><div class="card-h"><h2>Semaine du ${fm(days[0])} au ${fm(days[6])}</h2><div class="weeknav"><button class="icon-btn" data-act="weekNav" data-d="-1" aria-label="Semaine précédente">${ic('left')}</button><button class="btn btn-sec" data-act="weekToday">Aujourd’hui</button><button class="icon-btn" data-act="weekNav" data-d="1" aria-label="Semaine suivante">${ic('right')}</button></div></div><div class="calwrap"><div class="cal">${cols}</div></div></div>
-  <div class="card"><div class="card-h"><div><h2>Production du ${selD.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</h2><p class="muted small">Sélectionnez un jour dans le calendrier pour changer de date.</p></div><button class="btn btn-sec" data-act="printDay" ${dos.length?'':'disabled'}>${ic('printer')}Imprimer la journée</button><button class="btn btn-sec" data-act="printTomorrow">${ic('printer')}Imprimer demain</button></div><div class="card-b">
+  <div class="card"><div class="card-h"><div><h2>Production du ${selD.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</h2><p class="muted small">Sélectionnez un jour dans le calendrier pour changer de date.</p></div><button class="btn btn-sec" data-act="printDay" ${dos.length?'':'disabled'}>${ic('printer')}Imprimer la journée</button><button class="btn btn-sec" data-act="printTomorrow">${ic('printer')}Imprimer demain</button><button class="btn btn-sec" data-act="recapSend" data-start="${B.day}" data-days="1">${ic('mail')}Envoyer la journée par e-mail</button><button class="btn btn-sec" data-act="recapSend" data-start="${dayKey(B.week||startOfWeek(new Date()))}" data-days="7">${ic('mail')}Envoyer la semaine par e-mail</button></div><div class="card-b">
   ${dos.length?`<div class="prep"><div><h3>Produits du catalogue</h3>${gOrder.length?gOrder.map(g=>`<div class="prep-g"><h4>${esc(g)} <span class="muted small">${Object.values(agg[g]).reduce((a,b)=>a+b,0)} pièce${Object.values(agg[g]).reduce((a,b)=>a+b,0)>1?'s':''}</span></h4><ul class="qlist">${Object.entries(agg[g]).sort((a,b)=>b[1]-a[1]).map(([n,q2])=>`<li><span>${esc(n)}${(com[n]||[]).map(c=>`<span class="pcom">n° ${c.num}, ${esc(c.who)} : ${esc(c.txt)}</span>`).join('')}</span><b>${q2}</b></li>`).join('')}</ul></div>`).join(''):'<p class="muted">Aucun.</p>'}</div>
   <div><h3>Gâteaux sur-mesure</h3>${cakes.length?cakes.map(({c,o})=>`<div class="note"><b>${fmtT(o.pickupAt)}, ${esc(o.customer)}</b><p>${esc(cakeSummary(c))}</p>${c.note?`<p class="muted">Remarque : ${esc(c.note)}</p>`:''}</div>`).join(''):'<p class="muted">Aucun.</p>'}</div></div>`:'<div class="empty">Aucune commande à retirer ce jour-là.</div>'}</div></div>`;
 }
@@ -2949,7 +2949,7 @@ function rgpdCard(t){const b=t.branding;const miss=!b.legalName||!b.legalAddress
   </form></div></div>`;}
 const RECAP_SQL_MSG='Mise à jour de la base nécessaire : exécutez une fois dans Supabase (SQL Editor) : alter table tenant_branding add column if not exists recap_email text, add column if not exists recap_auto boolean default true, add column if not exists recap_hour int default 20;';
 function recapCard(t){const b=t.branding;
-  return `<div class="card"><div class="card-h"><div><h2>Récap des commandes du lendemain</h2><p class="muted small">Chaque soir, la liste des commandes du lendemain (à produire, sur-mesure, retraits par heure) est envoyée par e-mail, prête à imprimer.</p></div><button class="btn btn-sec" data-act="printTomorrow">${ic('printer')}Imprimer demain</button></div><div class="card-b">
+  return `<div class="card"><div class="card-h"><div><h2>Récap des commandes du lendemain</h2><p class="muted small">Chaque soir, la liste des commandes du lendemain (à produire, sur-mesure, retraits par heure) est envoyée par e-mail, prête à imprimer.</p></div><div class="row" style="gap:.5rem;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-sec" data-act="printTomorrow">${ic('printer')}Imprimer demain</button><button class="btn btn-sec" data-act="recapSend" data-days="1" ${b.recapEmail?'':'disabled title="Enregistrez d’abord une adresse"'}>${ic('mail')}Envoyer demain</button><button class="btn btn-sec" data-act="recapSend" data-days="7" ${b.recapEmail?'':'disabled title="Enregistrez d’abord une adresse"'}>${ic('mail')}Envoyer les 7 prochains jours</button></div></div><div class="card-b">
   <form data-form="saveRecap" class="stack">
   <label class="field">E-mail(s) qui reçoivent le récap<input name="recap_email" value="${esc(b.recapEmail)}" maxlength="300" placeholder="Ex. : moi@gmail.com, labo@maboutique.fr" autocomplete="email"><span class="hint">Plusieurs adresses possibles, séparées par une virgule.</span></label>
   <label class="field">Heure d’envoi<select name="recap_hour">${[17,18,19,20,21,22].map(h=>`<option value="${h}" ${b.recapHour===h?'selected':''}>${h} h</option>`).join('')}</select></label>
@@ -3438,6 +3438,15 @@ const ACT={
   weekToday(){B.week=startOfWeek(new Date()).toISOString();B.day=dayKey(new Date());render();},
   pickDay(el){B.day=el.dataset.day;render();},
   printDay(){const t=curT();if(t)printProductionDay(t,B.day);},
+  recapSend(el){const t=curT();if(!t)return;
+    if(!t.branding.recapEmail)return toast('Enregistrez d’abord une adresse dans Vitrine et borne › Récap des commandes du lendemain.');
+    const days=Number(el.dataset.days)||1,start=el.dataset.start||dayKey(addDays(new Date(),1));
+    el.disabled=true;toast('Envoi du récap en cours…');
+    sb.functions.invoke('recap-soir',{body:{manual:true,start,days}}).then(async({data,error})=>{
+      el.disabled=false;
+      if(error){let m='';try{const j=await error.context.json();m=j&&j.error;}catch(e){}return toast(m||'Envoi impossible, réessayez.');}
+      toast(`Récap envoyé à ${t.branding.recapEmail} (${data.commandes} commande${data.commandes>1?'s':''}).`);
+    }).catch(()=>{el.disabled=false;toast('Envoi impossible, vérifiez la connexion.');});},
   printTomorrow(){const t=curT();if(t)printProductionDay(t,dayKey(addDays(new Date(),1)));},
   async openOrder(el){B.ov='order';B.ovData=el.dataset.id;render();
     const o=curT().orders.find(z=>z.id===el.dataset.id);const paths=[];o&&o.cakes.forEach(c=>c.photos.forEach(p=>{if(!B.photoUrls[p])paths.push(p);}));
