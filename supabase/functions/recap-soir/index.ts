@@ -43,7 +43,7 @@ function dayBlock(date: string, cmds: any[]) {
   cmds.forEach((o) => o.cakes.forEach((c) => cakes.push({ c, o })));
   const ck = cakes.map(({ c, o }) => `<div style="border:1.5px solid #111;border-radius:6px;padding:6px 10px;margin-bottom:8px">
     <b>${box} ${heure(o.pickup_at)} · n° ${esc(o.number)} · ${esc(o.customer_name)}</b> ${esc(o.customer_phone || "")}
-    <div><b>Gâteau sur-mesure</b> — ${esc(c.size_label)}</div>
+    <div style="font-size:16px;margin:2px 0"><b>${esc(c.category || "Gâteau sur-mesure")}</b> — ${esc(c.size_label)}</div>
     ${c.model_title ? `<div>Modèle : ${esc(c.model_title)}</div>` : ""}${c.flavor ? `<div>Parfum / variété : ${esc(c.flavor)}</div>` : ""}
     <div>Décoration : ${c.decos && c.decos.length ? esc(c.decos.join(", ")) : "aucune"}</div>
     ${c.inscription ? `<div><b>Inscription : « ${esc(c.inscription)} »</b></div>` : ""}${c.note ? `<div>Remarque : ${esc(c.note)}</div>` : ""}
@@ -55,7 +55,7 @@ function dayBlock(date: string, cmds: any[]) {
     const due = o.total_cents - (o.amount_paid_cents || 0);
     const pay = o.paid ? "Payée" : o.amount_paid_cents > 0 ? "Reste " + eur(due) : "À payer " + eur(o.total_cents);
     const lignes = o.items.map((i) => `${i.qty} × ${esc(i.name)}${i.comment ? ` <i>(${esc(i.comment)})</i>` : ""}`)
-      .concat(o.cakes.map((c) => "Gâteau : " + esc(c.size_label) + (c.flavor ? " · " + esc(c.flavor) : "")));
+      .concat(o.cakes.map((c) => "<b>" + esc(c.category || "Gâteau sur-mesure") + "</b> : " + esc(c.size_label) + (c.model_title ? " · modèle « " + esc(c.model_title) + " »" : "") + (c.flavor ? " · " + esc(c.flavor) : "")));
     const livr = o.fulfillment_mode === "delivery" && o.delivery_address
       ? `<br><b>Livraison</b> : ${esc(o.delivery_address.label || [o.delivery_address.line1, o.delivery_address.postcode, o.delivery_address.city].filter(Boolean).join(" "))}` : "";
     return `<tr><td ${td}>${box}</td><td ${td}><b>${heure(o.pickup_at)}</b></td><td ${td}><b>n° ${esc(o.number)} · ${esc(o.customer_name)}</b><br><span style="color:#666">${esc(o.customer_phone || "")}</span>${livr}</td>
