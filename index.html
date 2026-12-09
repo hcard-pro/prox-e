@@ -1392,6 +1392,7 @@ const mapBranding=b=>({cover:b&&b.cover_url||null,primary:b&&b.color_primary||DE
 const SETTINGS_DEF=[
   ['lead','Délai minimum avant retrait','minutes',30,0,1440,'Temps de préparation d’une commande classique.'],
   ['cakeLead','Délai pour le sur-mesure','heures',48,0,336,'Temps minimum pour un gâteau sur-mesure.'],
+  ['sameDay','Commande pour le jour même','(0 = interdite, 1 = autorisée)',0,0,1,'0 : hors sur-mesure, le retrait se fait au plus tôt le lendemain. 1 : commande possible pour le jour même (friterie, snack…).'],
   ['step','Intervalle entre deux créneaux','minutes',30,10,120,'Par exemple 15 pour 8 h, 8 h 15, 8 h 30…'],
   ['last','Dernier retrait avant fermeture','minutes',30,0,240,'0 = retrait possible jusqu’à l’heure de fermeture.'],
   ['ahead','Réservation au plus tard','jours à l’avance',90,1,365,'Au-delà, les dates ne sont plus proposées.'],
@@ -1400,8 +1401,10 @@ const SETTINGS_DEF=[
 const SETTINGS_SQL_MSG='Mise à jour de la base nécessaire : exécutez une fois dans Supabase (SQL Editor) : alter table tenants add column if not exists settings jsonb; puis réessayez.';
 function SET(t){const x=t&&t.settings&&typeof t.settings==='object'?t.settings:{},o={};
   SETTINGS_DEF.forEach(([k,,,d,mn,mx])=>{const v=Number(x[k]);o[k]=Number.isFinite(v)?Math.min(mx,Math.max(mn,Math.round(v))):d;});return o;}
-const leadMs=(t,cake)=>{const s=SET(t);return cake?s.cakeLead*3600e3:s.lead*60e3;};
-const fmtLead=(t,cake)=>{const s=SET(t);if(cake)return s.cakeLead+' heure'+(s.cakeLead>1?'s':'');return s.lead>=60&&s.lead%60===0?(s.lead/60)+' heure'+(s.lead>60?'s':''):s.lead+' minute'+(s.lead>1?'s':'');};
+const leadMs=(t,cake)=>{const s=SET(t);let ms=cake?s.cakeLead*3600e3:s.lead*60e3;
+  if(!s.sameDay){const n=new Date(),tm=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,1).getTime()-n.getTime();ms=Math.max(ms,tm);}
+  return ms;};
+const fmtLead=(t,cake)=>{const s=SET(t);if(cake)return s.cakeLead+' heure'+(s.cakeLead>1?'s':'');if(!s.sameDay)return 'pas de commande pour le jour même';if(cake)return s.cakeLead+' heure'+(s.cakeLead>1?'s':'');return s.lead>=60&&s.lead%60===0?(s.lead/60)+' heure'+(s.lead>60?'s':''):s.lead+' minute'+(s.lead>1?'s':'');};
 /* ---------- horaires d'ouverture ----------
    { days:[7 × {open, ranges:[["07:00","13:00"],…]}] (lundi → dimanche), closed:["2026-12-25",…] } */
 const DAYS_FR=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
@@ -2524,7 +2527,7 @@ function ovCheckout(t){
     <div class="grid2"><label class="field">${deliv?'Jour de livraison':'Jour de retrait'}<input type="date" name="date" required min="${dayKey(new Date(minMs))}" max="${dayKey(addDays(new Date(),SET(t).ahead))}" value="${esc(ck.date)}" data-bind="K:ck.date" data-ckday></label>
     <label class="field">Heure<select name="time" data-bind="K:ck.time" ${times.length?'':'disabled'}>${times.length?times.map(x=>`<option value="${x.s}" ${x.s===ck.time?'selected':''}>${fmtHM(x.s)}${x.left!=null&&x.left<=2?(x.left===1?' (dernière place)':' (2 places)'):''}</option>`).join(''):'<option value="">Fermé</option>'}</select></label></div>
     ${times.length?'':`<p class="err" role="status" style="margin:0">${fo?'La boutique est fermée ce jour-là, ou il n’y a plus de place. Prochain créneau : '+new Date(fo.dk+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' à '+fmtHM(fo.ts[0].s)+'.':'Aucun créneau disponible pour le moment : renseignez-vous au comptoir.'}</p>`}
-    ${hasCake&&SET(t).cakeLead?`<p class="muted small">Votre gâteau sur-mesure demande ${fmtLead(t,true)} de préparation.</p>`:''}`;
+    ${hasCake&&SET(t).cakeLead?`<p class="muted small">Votre gâteau sur-mesure demande ${fmtLead(t,true)} de préparation.</p>`:!hasCake&&!SET(t).sameDay?`<p class="muted small">Les commandes se retirent au plus tôt le lendemain.</p>`:''}`;
   const body=`${lines}<form id="ckForm" data-form="checkout" class="stack">${who}${modes}${addr}${when}
     <div class="rgpd-box"><label class="rgpd-ok"><input type="checkbox" name="rgpd" value="1" required data-bind="K:ck.rgpd" ${ck.rgpd?'checked':''}><span>J’accepte que mon nom, mon téléphone, mon e-mail${deliv?' et mon adresse':''} soient utilisés par ${esc(rgpdInfo(t).who)} uniquement pour préparer cette commande, m’envoyer sa confirmation et me prévenir quand elle est prête.</span></label>
     <p class="muted small">${rgpdNote(t)}</p></div></form>`;
@@ -3633,7 +3636,7 @@ const FORMS={
     if(!date)return toast(mode==='delivery'?'Choisissez un jour de livraison.':'Choisissez un jour de retrait.');
     if(!time)return toast('La boutique est fermée ce jour-là : choisissez un autre jour.');
     const pick=new Date(date+'T'+time);const min=new Date(Date.now()+leadMs(t,hasCake));
-    if(isNaN(pick)||pick<min)return toast(hasCake?`Un gâteau sur-mesure demande ${fmtLead(t,true)} : choisissez un créneau plus tard.`:`Choisissez un horaire au moins ${fmtLead(t,false)} plus tard.`);
+    if(isNaN(pick)||pick<min)return toast(hasCake?`Un gâteau sur-mesure demande ${fmtLead(t,true)} : choisissez un créneau plus tard.`:SET(t).sameDay?`Choisissez un horaire au moins ${fmtLead(t,false)} plus tard.`:'Pas de commande pour le jour même : choisissez un retrait à partir de demain.');
     if(!ckTimes(t,date,min.getTime(),ck.counts).some(x=>x.s===time))return toast('Ce créneau n’est pas disponible : choisissez-en un autre.');
     const online=ck.pay==='online'&&payOnlineOn(t);
     if(online&&!email)return toast('Indiquez votre e-mail pour recevoir la confirmation de paiement.');
