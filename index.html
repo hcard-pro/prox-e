@@ -1719,6 +1719,14 @@ const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platfo
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;render();});
 window.addEventListener('appinstalled',()=>{INSTALL=null;toast('Prox-e est installée sur cet appareil.');render();});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});
+/* ---------- notifications « nouvelle commande » sur cet appareil ---------- */
+const VAPID_PUB='BCUL8ctBpAmbLILz3kI9SMXSfa1eztCEPUjnICvdbgy5NE9uDcLMzSOSM9Qvgv0KA75KjOLK7vBvsdyefSOeI80';
+const PUSH={state:null,busy:false};
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0));};
+async function pushCheck(){if(PUSH.state!==null)return;PUSH.state='…';
+  try{if(!pushOk()){PUSH.state='unsupported';return;}const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();PUSH.state=sub&&Notification.permission==='granted'?'on':'off';}catch(e){PUSH.state='off';}finally{setTimeout(render,0);}}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='new-order'&&D&&D.priv&&STAFF&&STAFF.tenantId===D.t.id)reloadOrders().then(render).catch(()=>{});});
 function installHelpHTML(){
   const ios=isIOS();
   const steps=ios
@@ -2625,7 +2633,7 @@ function viewBack(t){
   if(!nav.some(z=>z[0]===B.tab))B.tab='orders';
   const today=cap(new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
   const pages={
-    orders:()=>({title:'Commandes',subtitle:today,actions:`<button class="btn btn-sec" data-act="reloadOrders">${ic('restart')}Actualiser</button>`,body:tabOrders(t)}),
+    orders:()=>(pushCheck(),{title:'Commandes',subtitle:today,actions:`<button class="btn btn-sec" data-act="pushToggle" ${PUSH.busy||PUSH.state==='…'?'disabled':''} aria-pressed="${PUSH.state==='on'}">${ic(PUSH.state==='on'?'check':'alert')}${PUSH.busy?'Un instant…':PUSH.state==='on'?'Alertes activées':'Activer les alertes'}</button><button class="btn btn-sec" data-act="reloadOrders">${ic('restart')}Actualiser</button>`,body:tabOrders(t)}),
     products:()=>({title:'Catalogue',subtitle:`${t.products.length} produits, ${t.products.filter(p=>p.active).length} en vente sur la borne`,actions:`<button class="btn btn-sec" data-act="optAll" data-confirm="Lancer : alléger toutes les photos" ${OPTALL||BGALL?'disabled':''}>${ic('image')}${OPTALL?`Allègement ${OPTALL.done} / ${OPTALL.total}…`:'Alléger les photos'}</button><button class="btn btn-sec" data-act="bgAll" data-confirm="Lancer : tout passer sur fond noir" ${BGALL||OPTALL?'disabled':''}>${ic('image')}${BGALL?`Fond noir ${BGALL.done} / ${BGALL.total}…`:'Tout le catalogue sur fond noir'}</button><button class="btn" data-act="newProd">${ic('plus')}Ajouter un produit</button>`,body:tabProducts(t)}),
     cake:()=>({title:'Gâteaux sur-mesure',subtitle:'Les options proposées au client sur la borne',body:tabCake(t)}),
     brand:()=>({title:'Vitrine et borne',subtitle:'Ce que vos clients voient en arrivant',actions:`<button class="btn btn-sec" data-act="exitBack">${ic('eye')}Voir la borne</button>`,body:tabBrand(t)}),
@@ -3500,6 +3508,24 @@ const ACT={
   lockBack(el,e){if(e&&e.preventDefault)e.preventDefault();const t=curT();lockStaff();B=freshB();K=freshK();go('#/b/'+(t?t.slug:'')+(devMode()==='staff'?'/gestion':''));},
   copyStaffLink(){const t=curT();if(t)copyText(location.href.split('#')[0]+'#/b/'+t.slug+'/gestion');},
   reloadOrders(){safe(reloadOrders,'Commandes à jour.');},
+  async pushToggle(){
+    if(PUSH.state==='unsupported'||!pushOk())return toast(/iPhone|iPad/.test(navigator.userAgent)?'Sur iPhone : ajoutez d’abord Prox-e à l’écran d’accueil (Partager › Sur l’écran d’accueil), ouvrez-la depuis l’icône, puis réessayez.':'Les notifications ne sont pas disponibles sur ce navigateur. Essayez avec Chrome.');
+    PUSH.busy=true;render();
+    try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+      if(PUSH.state==='on'){
+        if(sub){await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe();}
+        PUSH.state='off';toast('Alertes désactivées sur cet appareil.');
+      }else{
+        const perm=await Notification.requestPermission();
+        if(perm!=='granted'){toast('Notifications refusées. Autorisez-les dans les réglages du navigateur pour ce site, puis réessayez.');return;}
+        if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+        const j=sub.toJSON();
+        await q(sb.from('push_subscriptions').upsert({tenant_id:D.t.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,label:navigator.userAgent.slice(0,120)},{onConflict:'endpoint'}).select('id'));
+        PUSH.state='on';toast('Alertes activées : cet appareil sonnera à chaque nouvelle commande.');
+      }
+    }catch(e){toast(errMsg(e));}
+    finally{PUSH.busy=false;render();}
+  },
   weekNav(el){B.week=addDays(new Date(B.week),7*Number(el.dataset.d)).toISOString();render();},
   weekToday(){B.week=startOfWeek(new Date()).toISOString();B.day=dayKey(new Date());render();},
   pickDay(el){B.day=el.dataset.day;render();},
