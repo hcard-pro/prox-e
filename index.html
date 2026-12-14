@@ -14,7 +14,7 @@
 <title>Prox-e, la borne de commande des artisans</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{
   box-sizing:border-box;
@@ -871,6 +871,45 @@ input.ck-bad{border-color:var(--danger)!important}
 .oc .mode-pill{display:inline-flex;align-items:center;height:22px;padding:0 .55rem;border-radius:999px;font-size:.72rem;font-weight:800;background:#EFF8FF;color:#175CD3;border:1px solid #B2DDFF}
 .sales-err{display:flex;gap:.5rem;align-items:flex-start;margin:0;padding:.8rem 1rem;border-radius:12px;background:#FEF3F2;color:#B42318;border:1px solid #FECDCA;font-weight:600}
 .sales-err .i{flex:none;margin-top:.15rem}
+/* ---------- style épuré (borne et commande en ligne) : typographie, formes, onglets ; aucune donnée ni photo touchée ---------- */
+.kiosk{--k-serif:'Cormorant Garamond',Georgia,'Times New Roman',serif}
+.kiosk .k-shop b,.kiosk .a-top b{font-family:var(--k-serif);font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.kiosk .k-top{border-bottom-color:color-mix(in srgb,var(--k-ink) 12%,transparent)}
+.kiosk .k-pillbtn,.kiosk .k-cta,.kiosk .k-cartbar,.kiosk .k-feature .cta,.kiosk .btn{border-radius:4px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;font-size:.9rem}
+.kiosk .k-pillbtn .n,.kiosk .k-cartbar .cnt{letter-spacing:0}
+/* catégories : texte simple, la catégorie choisie est soulignée */
+.kiosk .k-rail{gap:.1rem}
+.kiosk .k-rail button{border-radius:0;font-weight:500;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;color:color-mix(in srgb,var(--k-ink) 72%,transparent)}
+.kiosk .k-rail button.on{background:transparent;color:var(--k-ink);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px}
+@media(max-width:760px){.kiosk .k-rail{gap:.4rem}.kiosk .k-rail button{padding:.4rem .6rem}}
+/* titres de rubrique */
+.kiosk .k-sec{font-family:var(--k-serif);font-weight:500;font-size:2rem;letter-spacing:.08em;text-transform:uppercase;text-align:center;margin:2.2rem 0 1.2rem}
+.kiosk .k-famhead{text-align:center}
+/* cartes produit : sans cadre, photo sur fond noir, nom en serif centré */
+.kiosk .k-grid{gap:1.6rem 1.1rem}
+.kiosk .k-card{background:transparent;color:var(--k-ink);border:0;border-radius:0}
+.kiosk .k-media{border-radius:2px}
+.kiosk .k-info{padding:.75rem .2rem 0;text-align:center;align-items:center}
+.kiosk .k-name{font-family:var(--k-serif);font-weight:600;font-size:1.2rem;line-height:1.2}
+.kiosk .k-desc{color:color-mix(in srgb,var(--k-ink) 65%,transparent);font-size:.8rem}
+.kiosk .k-foot{justify-content:center;gap:.8rem;padding-top:.4rem}
+.kiosk .k-price{font-weight:600;font-size:.95rem}
+.kiosk .k-add{width:44px;height:44px;border-radius:4px}
+.kiosk .k-tag{border-radius:2px;letter-spacing:.06em;text-transform:uppercase;font-size:.68rem}
+.kiosk .k-feature{border-radius:4px}
+.kiosk .k-feature h3,.kiosk .p-txt h1,.kiosk .a-in h1{font-family:var(--k-serif);font-weight:500;letter-spacing:.01em}
+/* fiche produit et fenêtres */
+.kiosk .modal{border-radius:6px}
+.kiosk .modal-h h2{font-family:var(--k-serif);font-weight:600;font-size:1.75rem;letter-spacing:.06em;text-transform:uppercase}
+.kiosk .pd-media{border-radius:2px}
+.kiosk .pd-desc{color:#57534E;line-height:1.6}
+.kiosk .pd-price{font-weight:600;font-size:1.5rem}
+.kiosk h3.lbl{letter-spacing:.12em;text-transform:uppercase;font-size:.72rem;color:#57534E}
+.kiosk .chip-a,.kiosk .chip-ok{border-radius:3px}
+.kiosk .opt,.kiosk .algbtn,.kiosk .qty{border-radius:4px}
+.kiosk .opt.ph .oimg{border-radius:0}
+.kiosk input:not([type=checkbox]):not([type=color]):not([type=file]),.kiosk textarea,.kiosk select{border-radius:4px}
+@media(max-width:640px){.kiosk .modal{border-radius:12px 12px 0 0}}
 </style>
 </head>
 <body>
