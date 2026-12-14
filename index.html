@@ -14,7 +14,7 @@
 <title>Prox-e, la borne de commande des artisans</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{
   box-sizing:border-box;
@@ -573,6 +573,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand)}
 .kiosk .modal-b{padding:1.4rem}
 .kiosk .modal-f{padding:1rem 1.4rem}
 .kiosk .icon-btn{width:48px;height:48px;border-radius:50%}
+.modal-h.has-back{justify-content:flex-start;gap:.6rem}
+.modal-h.has-back h2{flex:1;min-width:0}
+.m-back{flex:none;margin-left:-.5rem}
 @media(max-width:640px){
   .ov{align-items:flex-end;padding:env(safe-area-inset-top,0px) 0 0}
   .modal{border-radius:20px 20px 0 0;max-height:94%}
@@ -678,6 +681,11 @@ h3.lbl{font-size:.8rem;font-weight:800;color:var(--muted);margin:0 0 .5rem}
 .k-subtabs button{height:44px;padding:0 1.1rem;border-radius:999px;border:1px solid color-mix(in srgb,var(--k-ink) 18%,transparent);background:transparent;color:var(--k-ink);font-weight:700;font-size:.95rem}
 .k-subtabs button.on{background:var(--k-brand);color:var(--k-on-brand);border-color:var(--k-brand)}
 .k-choose{font-weight:800;font-size:.9rem;color:#1C1917;text-decoration:underline;text-underline-offset:3px}
+.cfg-chosen{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:56px;padding:.5rem 1rem;border:1.5px solid var(--k-brand);border-radius:12px;background:var(--brand-soft);color:#1C1917}
+.cfg-chosen b{font-size:1.05rem}
+.opts.flv-list{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem}
+.opt.flv{min-height:50px;padding:.55rem .85rem;align-content:center}
+.opts.tiers-row{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 .cfg-model{display:flex;gap:.9rem;align-items:center;background:#F3EFEA;color:#1C1917;border-radius:14px;padding:.7rem;margin-bottom:1rem}
 .cfg-model img{width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none}
 .cfg-model>div{display:grid;gap:.15rem;flex:1;min-width:0}
@@ -871,6 +879,45 @@ input.ck-bad{border-color:var(--danger)!important}
 .oc .mode-pill{display:inline-flex;align-items:center;height:22px;padding:0 .55rem;border-radius:999px;font-size:.72rem;font-weight:800;background:#EFF8FF;color:#175CD3;border:1px solid #B2DDFF}
 .sales-err{display:flex;gap:.5rem;align-items:flex-start;margin:0;padding:.8rem 1rem;border-radius:12px;background:#FEF3F2;color:#B42318;border:1px solid #FECDCA;font-weight:600}
 .sales-err .i{flex:none;margin-top:.15rem}
+/* ---------- style épuré (borne et commande en ligne) : typographie, formes, onglets ; aucune donnée ni photo touchée ---------- */
+.kiosk{--k-serif:'Cormorant Garamond',Georgia,'Times New Roman',serif}
+.kiosk .k-shop b,.kiosk .a-top b{font-family:var(--k-serif);font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.kiosk .k-top{border-bottom-color:color-mix(in srgb,var(--k-ink) 12%,transparent)}
+.kiosk .k-pillbtn,.kiosk .k-cta,.kiosk .k-cartbar,.kiosk .k-feature .cta,.kiosk .btn{border-radius:4px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;font-size:.9rem}
+.kiosk .k-pillbtn .n,.kiosk .k-cartbar .cnt{letter-spacing:0}
+/* catégories : texte simple, la catégorie choisie est soulignée */
+.kiosk .k-rail{gap:.1rem}
+.kiosk .k-rail button{border-radius:0;font-weight:500;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;color:color-mix(in srgb,var(--k-ink) 72%,transparent)}
+.kiosk .k-rail button.on{background:transparent;color:var(--k-ink);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px}
+@media(max-width:760px){.kiosk .k-rail{gap:.4rem}.kiosk .k-rail button{padding:.4rem .6rem}}
+/* titres de rubrique */
+.kiosk .k-sec{font-family:var(--k-serif);font-weight:500;font-size:2rem;letter-spacing:.08em;text-transform:uppercase;text-align:center;margin:2.2rem 0 1.2rem}
+.kiosk .k-famhead{text-align:center}
+/* cartes produit : sans cadre, photo sur fond noir, nom en serif centré */
+.kiosk .k-grid{gap:1.6rem 1.1rem}
+.kiosk .k-card{background:transparent;color:var(--k-ink);border:0;border-radius:0}
+.kiosk .k-media{border-radius:2px}
+.kiosk .k-info{padding:.75rem .2rem 0;text-align:center;align-items:center}
+.kiosk .k-name{font-family:var(--k-serif);font-weight:600;font-size:1.2rem;line-height:1.2}
+.kiosk .k-desc{color:color-mix(in srgb,var(--k-ink) 65%,transparent);font-size:.8rem}
+.kiosk .k-foot{justify-content:center;gap:.8rem;padding-top:.4rem}
+.kiosk .k-price{font-weight:600;font-size:.95rem}
+.kiosk .k-add{width:44px;height:44px;border-radius:4px}
+.kiosk .k-tag{border-radius:2px;letter-spacing:.06em;text-transform:uppercase;font-size:.68rem}
+.kiosk .k-feature{border-radius:4px}
+.kiosk .k-feature h3,.kiosk .p-txt h1,.kiosk .a-in h1{font-family:var(--k-serif);font-weight:500;letter-spacing:.01em}
+/* fiche produit et fenêtres */
+.kiosk .modal{border-radius:6px}
+.kiosk .modal-h h2{font-family:var(--k-serif);font-weight:600;font-size:1.75rem;letter-spacing:.06em;text-transform:uppercase}
+.kiosk .pd-media{border-radius:2px}
+.kiosk .pd-desc{color:#57534E;line-height:1.6}
+.kiosk .pd-price{font-weight:600;font-size:1.5rem}
+.kiosk h3.lbl{letter-spacing:.12em;text-transform:uppercase;font-size:.72rem;color:#57534E}
+.kiosk .chip-a,.kiosk .chip-ok{border-radius:3px}
+.kiosk .opt,.kiosk .algbtn,.kiosk .qty{border-radius:4px}
+.kiosk .opt.ph .oimg{border-radius:0}
+.kiosk input:not([type=checkbox]):not([type=color]):not([type=file]),.kiosk textarea,.kiosk select{border-radius:4px}
+@media(max-width:640px){.kiosk .modal{border-radius:12px 12px 0 0}}
 </style>
 </head>
 <body>
@@ -1672,6 +1719,14 @@ const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platfo
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;render();});
 window.addEventListener('appinstalled',()=>{INSTALL=null;toast('Prox-e est installée sur cet appareil.');render();});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});
+/* ---------- notifications « nouvelle commande » sur cet appareil ---------- */
+const VAPID_PUB='BCUL8ctBpAmbLILz3kI9SMXSfa1eztCEPUjnICvdbgy5NE9uDcLMzSOSM9Qvgv0KA75KjOLK7vBvsdyefSOeI80';
+const PUSH={state:null,busy:false};
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0));};
+async function pushCheck(){if(PUSH.state!==null)return;PUSH.state='…';
+  try{if(!pushOk()){PUSH.state='unsupported';return;}const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();PUSH.state=sub&&Notification.permission==='granted'?'on':'off';}catch(e){PUSH.state='off';}finally{setTimeout(render,0);}}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='new-order'&&D&&D.priv&&STAFF&&STAFF.tenantId===D.t.id)reloadOrders().then(render).catch(()=>{});});
 function installHelpHTML(){
   const ios=isIOS();
   const steps=ios
@@ -1807,7 +1862,7 @@ function contrastHint(b){const m=[];if(contrast(b.bg,'#1C1917')<4.5)m.push('le f
 /* =====================================================================
    VUES
    ===================================================================== */
-function modal(title,body,foot,size,closeAct){return `<div class="modal ${size||''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-h"><h2>${esc(title)}</h2><button class="icon-btn" data-act="${closeAct}" data-force="1" aria-label="Fermer">${ic('x')}</button></div><div class="modal-b">${body}</div>${foot?`<div class="modal-f">${foot}</div>`:''}</div>`;}
+function modal(title,body,foot,size,closeAct){const back=closeAct==='closeOv'&&size!=='modal-sm';return `<div class="modal ${size||''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-h${back?' has-back':''}">${back?`<button class="icon-btn m-back" data-act="${closeAct}" data-force="1" aria-label="Retour aux produits">${ic('left')}</button>`:''}<h2>${esc(title)}</h2>${back?'':`<button class="icon-btn" data-act="${closeAct}" data-force="1" aria-label="Fermer">${ic('x')}</button>`}</div><div class="modal-b">${body}</div>${foot?`<div class="modal-f">${foot}</div>`:''}</div>`;}
 function loadingView(msg){return `<div class="loading"><span class="spinner" aria-hidden="true"></span><p>${esc(msg||'Chargement…')}</p></div>`;}
 function card(title,body){return `<div class="auth"><div class="auth-in"><a class="auth-logo" href="#/">${LOGO}Prox-e</a><div class="card"><div class="card-b"><h1>${title}</h1>${body}</div></div></div></div>`;}
 function fatalView(){return card('Connexion impossible','<p class="muted">Le service Prox-e n’a pas pu se charger. Vérifiez la connexion internet de cet appareil, puis rechargez la page.</p><button class="btn" onclick="location.reload()">Recharger</button>');}
@@ -2431,8 +2486,10 @@ function ovCakeNew(t){
     else if(f.mode==='fixed')unitsH=`<div class="opts">${f.sizes.map(x=>`<button class="opt ${c.units===x?'on':''}" data-act="cakeUnits" data-n="${x}" aria-pressed="${c.units===x}"><b>${x} ${unitWord(f.unit,x)}</b><small>${eur(x*up)}</small></button>`).join('')}</div>`;
     else unitsH=`<div class="units"><div class="qty lg"><button data-act="cakeStep" data-d="-1" aria-label="Moins">${ic('minus')}</button><span>${c.units||rg[0]} ${unitWord(f.unit,c.units||rg[0])}</span><button data-act="cakeStep" data-d="1" aria-label="Plus">${ic('plus')}</button></div><span class="muted small">De ${rg[0]} à ${rg[rg.length-1]} ${unitWord(f.unit,2)}${st>1?`, par ${st===2?'paires':st}`:''} · ${eur(up)} / ${unitWord(f.unit,1)}</span></div>`;}
   /* parfum : un seul, ou un par étage (layer cake) — le prix ne change pas */
-  const flvBtns=(on,attrs)=>fl.map(x=>`<button class="opt ${on(x.name)?'on':''}" ${attrs(x.name)} aria-pressed="${on(x.name)}"><b>${esc(x.name)}</b><small>${on(x.name)?'Choisi':'Choisir'}</small></button>`).join('');
-  const single=`<div class="opts">${flvBtns(nm=>c.parfum===nm,nm=>`data-act="cakeParfum" data-n="${esc(nm)}"`)}<button class="opt ${c.parfum==='__autre'?'on':''}" data-act="cakeParfum" data-n="__autre" aria-pressed="${c.parfum==='__autre'}"><b>Autre</b><small>À préciser en remarque</small></button></div>`;
+  const flvBtns=(on,attrs)=>fl.map(x=>`<button class="opt flv ${on(x.name)?'on':''}" ${attrs(x.name)} aria-pressed="${on(x.name)}"><b>${esc(x.name)}</b></button>`).join('');
+  const croq=!!f&&!(f.tiers>=2)&&/croque|croquembouche|pi[eè]ce mont/i.test(f.name),maxF=Math.min(3,fl.length),pa=c.parfums||[];
+  const multiF=`<div class="opts flv-list">${flvBtns(nm=>pa.includes(nm),nm=>`data-act="cakeParfumMulti" data-max="${maxF}" data-n="${esc(nm)}"`)}<button class="opt flv ${c.parfum==='__autre'?'on':''}" data-act="cakeParfum" data-n="__autre" aria-pressed="${c.parfum==='__autre'}"><b>Autre</b><small>À préciser en remarque</small></button></div>`;
+  const single=`<div class="opts flv-list">${flvBtns(nm=>c.parfum===nm,nm=>`data-act="cakeParfum" data-n="${esc(nm)}"`)}<button class="opt flv ${c.parfum==='__autre'?'on':''}" data-act="cakeParfum" data-n="__autre" aria-pressed="${c.parfum==='__autre'}"><b>Autre</b><small>À préciser en remarque</small></button></div>`;
   const tierName=(i,N)=>`Étage ${i+1}${i===0?' (base)':i===N-1?' (haut)':''}`;
   let flvH='';
   if(f&&fl.length){
@@ -2441,17 +2498,18 @@ function ovCakeNew(t){
       if(!multi)flvH+=step('Parfum','',single);
       else{
         if(f.tiers>2)flvH+=step('Nombre d’étages','',`<div class="opts">${Array.from({length:f.tiers-1},(_,k)=>k+2).map(x=>`<button class="opt ${tierN===x?'on':''}" data-act="cakeTiers" data-n="${x}" aria-pressed="${tierN===x}"><b>${x} étages</b><small>${tierN===x?'Choisi':'Choisir'}</small></button>`).join('')}</div>`);
-        flvH+=step('Parfum de chaque étage','',`<div class="stack">${Array.from({length:tierN},(_,i)=>`<div><h3 class="lbl">${tierName(i,tierN)}</h3><div class="opts">${flvBtns(nm=>c.tierFlv[i]===nm,nm=>`data-act="cakeTierFlv" data-i="${i}" data-n="${esc(nm)}"`)}</div></div>`).join('')}</div>`);
+        const cur=(c.tierCur!=null&&c.tierCur<tierN)?c.tierCur:Math.max(0,Array.from({length:tierN},(_,i)=>c.tierFlv[i]).findIndex(x=>!x));
+        flvH+=step('Parfum de chaque étage','touchez un étage, puis son parfum',`<div class="stack"><div class="opts tiers-row">${Array.from({length:tierN},(_,i)=>`<button class="opt ${i===cur?'on':''}" data-act="cakeTierCur" data-i="${i}" aria-pressed="${i===cur}"><b>${tierName(i,tierN)}</b><small>${c.tierFlv[i]?esc(c.tierFlv[i]):'À choisir'}</small></button>`).join('')}</div><div><h3 class="lbl">Parfum de l’${tierName(cur,tierN).toLowerCase()}</h3><div class="opts flv-list">${flvBtns(nm=>c.tierFlv[cur]===nm,nm=>`data-act="cakeTierFlv" data-i="${cur}" data-n="${esc(nm)}"`)}</div></div></div>`);
       }
-    }else flvH=step('Parfum','',single);
+    }else flvH=croq&&maxF>1?step('Parfums','1 à '+maxF+' au choix'+(pa.length?' · '+pa.length+' choisi'+(pa.length>1?'s':''):''),multiF):step('Parfum','',single);
   }
   const body=`<div class="cfg">
     ${c.modelId?`<div class="cfg-model"><img src="${esc(c.modelImage)}" alt="${esc(c.modelTitle)}" data-zoom><div><small>${esc(f?f.name:catLabel(c.category))}</small><b>${esc(c.modelTitle)}</b><span class="small">Le pâtissier s’inspire de ce modèle.</span></div><button class="btn-link" data-act="cakeModelClear">Retirer</button></div>`:''}
-    ${step(grp?esc(grpOne(grp)):'Famille','',`<div class="opts ph-grid">${famOpts.map(x=>optP('cakeFam',x.id,x.on,esc(x.label),'À partir de '+eur(x.from),x.img)).join('')}</div>`)}
-    ${both?step('Votre gâteau','',`<div class="opts">${opt('cakeBase','compose',compose,'Je compose mon gâteau','Parfums au choix'+(f.tiers>=2?', un par étage possible':''))}${opt('cakeBase','var',!compose,'Une de nos créations','À partir d’une pâtisserie de la vitrine')}</div>`):''}
+    ${step(grp?esc(grpOne(grp)):'Famille','',f&&!c.famPick?`<div class="cfg-chosen"><b>${esc(f.name)}</b><button type="button" class="btn-link" data-act="cakeFamChange">Changer</button></div>`:`<div class="opts ph-grid">${famOpts.map(x=>optP('cakeFam',x.id,x.on,esc(x.label),'À partir de '+eur(x.from),x.img)).join('')}</div>`)}
+    ${both&&!(c.modelId&&compose)?step('Votre gâteau','',`<div class="opts">${opt('cakeBase','compose',compose,'Je compose mon gâteau','Parfums au choix'+(f.tiers>=2?', un par étage possible':''))}${opt('cakeBase','var',!compose,'Une de nos créations','À partir d’une pâtisserie de la vitrine')}</div>`):''}
     ${f&&vs.length?step(both?'Notre création':'Variété','',`<div class="opts ph-grid">${vs.map(x=>optP('cakeVar',x.id,v===x,esc(x.name),f.mode==='formats'?'Prix selon le format':eur(unitPrice(f,x))+' / '+unitWord(f.unit,1),varImg(t,x))).join('')}</div>`):''}
-    ${ms.length?step('Nos réalisations','facultatif : un modèle pour inspirer le pâtissier',`<div class="opts ph-grid">${ms.map(m=>optP('cakeModelPick',m.id,c.modelId===m.id,esc(m.title),c.modelId===m.id?'Modèle choisi':'Choisir ce modèle',m.image)).join('')}</div>`):''}
-    ${flvH}
+    <div data-flv-step></div>${flvH}
+    ${ms.length&&!c.modelId?step('Nos réalisations','facultatif : un modèle pour inspirer le pâtissier',`<div class="opts ph-grid">${ms.map(m=>optP('cakeModelPick',m.id,c.modelId===m.id,esc(m.title),c.modelId===m.id?'Modèle choisi':'Choisir ce modèle',m.image)).join('')}</div>`):''}
     ${f&&f.askNumber?step('Chiffres ou lettres','obligatoire',`<label class="field">Le ou les chiffres / lettres du gâteau<input data-bind="K:cake.chars" value="${esc(c.chars||'')}" maxlength="8" placeholder="18, ou LÉA" autocapitalize="characters"><span class="hint">Exemple : 30 pour un anniversaire, ou les initiales.</span></label>`):''}
     ${f?step(grp&&f.mode==='formats'?'Taille':f.mode==='formats'?'Format':'Nombre de '+unitWord(f.unit,2),'',unitsH):''}
     ${f&&famDecos(t,f).length?step('Options et décoration','facultatif, plusieurs choix possibles',`<div class="opts">${famDecos(t,f).map(o=>`<button class="opt ${c.decos.includes(o.id)?'on':''}" data-act="cakePick" data-g="deco" data-id="${o.id}" aria-pressed="${c.decos.includes(o.id)}"><b>${esc(o.label)}</b><small>+ ${eur(o.price)}</small></button>`).join('')}</div>`):''}
@@ -2575,7 +2633,7 @@ function viewBack(t){
   if(!nav.some(z=>z[0]===B.tab))B.tab='orders';
   const today=cap(new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
   const pages={
-    orders:()=>({title:'Commandes',subtitle:today,actions:`<button class="btn btn-sec" data-act="reloadOrders">${ic('restart')}Actualiser</button>`,body:tabOrders(t)}),
+    orders:()=>(pushCheck(),{title:'Commandes',subtitle:today,actions:`<button class="btn btn-sec" data-act="pushToggle" ${PUSH.busy||PUSH.state==='…'?'disabled':''} aria-pressed="${PUSH.state==='on'}">${ic(PUSH.state==='on'?'check':'alert')}${PUSH.busy?'Un instant…':PUSH.state==='on'?'Alertes activées':'Activer les alertes'}</button><button class="btn btn-sec" data-act="reloadOrders">${ic('restart')}Actualiser</button>`,body:tabOrders(t)}),
     products:()=>({title:'Catalogue',subtitle:`${t.products.length} produits, ${t.products.filter(p=>p.active).length} en vente sur la borne`,actions:`<button class="btn btn-sec" data-act="optAll" data-confirm="Lancer : alléger toutes les photos" ${OPTALL||BGALL?'disabled':''}>${ic('image')}${OPTALL?`Allègement ${OPTALL.done} / ${OPTALL.total}…`:'Alléger les photos'}</button><button class="btn btn-sec" data-act="bgAll" data-confirm="Lancer : tout passer sur fond noir" ${BGALL||OPTALL?'disabled':''}>${ic('image')}${BGALL?`Fond noir ${BGALL.done} / ${BGALL.total}…`:'Tout le catalogue sur fond noir'}</button><button class="btn" data-act="newProd">${ic('plus')}Ajouter un produit</button>`,body:tabProducts(t)}),
     cake:()=>({title:'Gâteaux sur-mesure',subtitle:'Les options proposées au client sur la borne',body:tabCake(t)}),
     brand:()=>({title:'Vitrine et borne',subtitle:'Ce que vos clients voient en arrivant',actions:`<button class="btn btn-sec" data-act="exitBack">${ic('eye')}Voir la borne</button>`,body:tabBrand(t)}),
@@ -3332,18 +3390,21 @@ const ACT={
       const pf=multi?'par étage (base → haut) : '+c.tierFlv.slice(0,tn).join(' / '):c.parfum==='__autre'?'autre (voir remarque)':(c.parfum||'');const un=(c.note||'').trim();
       const noteTxt=[chars?'Chiffres / lettres : '+chars:'',pf?(multi?'Parfums ':'Parfum ')+(multi?pf:': '+pf):'',un].filter(Boolean).join('. ').slice(0,200);
       /* « Je compose » : la base exige une variété dès que la famille en a ; on envoie celle du parfum choisi (étage de base), sinon la première */
-      const sv=v||(compose?(varsOf(f).find(x=>x.name===(multi?c.tierFlv[0]:c.parfum))||varsOf(f)[0]||null):null);
+      const sv=v||(compose?(varsOf(f).find(x=>x.name===(multi?c.tierFlv[0]:(c.parfums&&c.parfums[0])||c.parfum))||varsOf(f)[0]||null):null);
       const cake={parfum:pf,chars,famId:f.id,varId:sv?sv.id:null,units:c.units,decoIds:c.decos.slice(),sizeLabel:unitsLabel(f,c.units),servings:c.units,flavor:v?v.name:'',decos:c.decos.map(id=>(t.cake.decos.find(d=>d.id===id)||{}).label).filter(Boolean),inscription:(c.inscription||'').trim(),note:noteTxt,photos:c.photos.slice(),category:f.group||f.name,modelId:c.modelId||null,modelTitle:c.modelTitle||'',modelImage:c.modelImage||null,thumb:v&&v.image||null};
       if(!pushCake({key:uid(),productId:null,name:f.name+(v?' – '+v.name:''),price:cakePrice(t,c),qty:1,cake}))return;K.cake=null;K.ov=null;K.keepScroll=true;render();toast('Ajouté à la commande.');return;}const sz=t.cake.sizes.find(z=>z.id===c.sizeId),fl=t.cake.flavors.find(z=>z.id===c.flavorId);if(!sz||!fl)return;
     const cake={sizeId:sz.id,flavorId:fl.id,decoIds:c.decos.slice(),sizeLabel:sz.label,servings:sz.servings||null,flavor:fl.label,decos:c.decos.map(id=>(t.cake.decos.find(d=>d.id===id)||{}).label).filter(Boolean),inscription:(c.inscription||'').trim(),note:(c.note||'').trim(),photos:c.photos.slice(),category:c.category||null,modelId:c.modelId||null,modelTitle:c.modelTitle||'',modelImage:c.modelImage||null};
     if(!pushCake({key:uid(),productId:null,name:c.category?catLabel(c.category)+' sur-mesure':'Gâteau sur-mesure',price:cakePrice(t,c),qty:1,cake}))return;K.cake=null;K.ov=null;K.keepScroll=true;render();toast('Gâteau sur-mesure ajouté à la commande.');},
   famTab(el){K.famTab=el.dataset.f;K.keepScroll=true;render();const s=document.querySelector('.k-subtabs');if(s)s.scrollIntoView({block:'nearest'});},
-  cakeParfum(el){K.cake.parfum=el.dataset.n;K.keepScroll=true;render();},
+  cakeParfum(el){K.cake.parfum=el.dataset.n;K.cake.parfums=[];K.keepScroll=true;render();},
+  cakeParfumMulti(el){const c=K.cake,n=el.dataset.n,max=Number(el.dataset.max)||3;let a=(c.parfums||[]).slice();if(a.includes(n))a=a.filter(x=>x!==n);else{if(a.length>=max)return toast(max+' parfums maximum : retirez-en un pour en choisir un autre.');a.push(n);}c.parfums=a;c.parfum=a.length?a.join(', '):null;K.keepScroll=true;render();},
   cakeTierMode(el){const t=curT(),c=K.cake,f=(t.fam||[]).find(z=>z.id===c.famId);c.tierMode=el.dataset.m;if(c.tierMode==='multi'&&f&&!c.tiers)c.tiers=Math.min(3,f.tiers);K.keepScroll=true;render();},
-  cakeTiers(el){const c=K.cake;c.tiers=Number(el.dataset.n);c.tierFlv=c.tierFlv.slice(0,c.tiers);K.keepScroll=true;render();},
-  cakeTierFlv(el){K.cake.tierFlv[Number(el.dataset.i)]=el.dataset.n;K.keepScroll=true;render();},
-  cakeFam(el){const t=curT(),c=K.cake,f=(t.fam||[]).find(z=>z.id===el.dataset.id);if(!f)return;if(c.famId!==f.id){c.famId=f.id;c.base='compose';c.parfum=null;c.tierMode='one';c.tierFlv=[];c.chars='';c.varId=null;c.units=unitsFor(t,f,null)[0]||null;const ok=famDecos(t,f).map(o=>o.id);c.decos=c.decos.filter(id=>ok.includes(id));const m=c.modelId&&(t.models||[]).find(z=>z.id===c.modelId);if(m&&m.famId!==f.id)Object.assign(c,{modelId:null,modelTitle:'',modelImage:null});}K.keepScroll=true;render();},
-  cakeBase(el){const t=curT(),c=K.cake,f=(t.fam||[]).find(z=>z.id===c.famId);if(!f||c.base===el.dataset.id)return;c.base=el.dataset.id;c.varId=null;c.parfum=null;c.tierFlv=[];c.tierMode='one';const a=unitsFor(t,f,null);if(!a.includes(c.units))c.units=a[0]||null;K.keepScroll=true;render();},
+  cakeTiers(el){const c=K.cake;c.tiers=Number(el.dataset.n);c.tierFlv=c.tierFlv.slice(0,c.tiers);c.tierCur=null;K.keepScroll=true;render();},
+  cakeTierFlv(el){const c=K.cake,i=Number(el.dataset.i);c.tierFlv[i]=el.dataset.n;let nx=-1;for(let k=0;k<(c.tiers||2);k++)if(!c.tierFlv[k]){nx=k;break;}c.tierCur=nx>=0?nx:i;K.keepScroll=true;render();},
+  cakeTierCur(el){K.cake.tierCur=Number(el.dataset.i);K.keepScroll=true;render();},
+  cakeFamChange(){K.cake.famPick=true;K.keepScroll=true;render();},
+  cakeFam(el){const t=curT(),c=K.cake,f=(t.fam||[]).find(z=>z.id===el.dataset.id);if(!f)return;c.famPick=false;c.tierCur=null;if(c.famId!==f.id){c.famId=f.id;c.base='compose';c.parfum=null;c.tierMode='one';c.tierFlv=[];c.chars='';c.varId=null;c.units=unitsFor(t,f,null)[0]||null;const ok=famDecos(t,f).map(o=>o.id);c.decos=c.decos.filter(id=>ok.includes(id));const m=c.modelId&&(t.models||[]).find(z=>z.id===c.modelId);if(m&&m.famId!==f.id)Object.assign(c,{modelId:null,modelTitle:'',modelImage:null});c.parfums=[];}K.keepScroll=true;render();},
+  cakeBase(el){const t=curT(),c=K.cake,f=(t.fam||[]).find(z=>z.id===c.famId);if(!f||c.base===el.dataset.id)return;c.base=el.dataset.id;c.varId=null;c.parfum=null;c.parfums=[];c.tierFlv=[];c.tierMode='one';const a=unitsFor(t,f,null);if(!a.includes(c.units))c.units=a[0]||null;K.keepScroll=true;render();},
   cakeVar(el){const t=curT(),c=K.cake;c.varId=el.dataset.id;const f=(t.fam||[]).find(z=>z.id===c.famId);if(f){const a=unitsFor(t,f,f.vars.find(z=>z.id===c.varId));if(!a.includes(c.units))c.units=a[0]||null;}K.keepScroll=true;render();},
   cakeUnits(el){K.cake.units=Number(el.dataset.n);K.keepScroll=true;render();},
   cakeStep(el){const t=curT(),c=K.cake,f=(t.fam||[]).find(z=>z.id===c.famId);if(!f)return;const a=unitsFor(t,f,f.vars.find(z=>z.id===c.varId));if(!a.length)return;let i=a.indexOf(c.units);i=Math.max(0,Math.min(a.length-1,(i<0?0:i)+Number(el.dataset.d)));c.units=a[i];K.keepScroll=true;render();},
@@ -3353,7 +3414,8 @@ const ACT={
     const m=document.querySelector('.k-main'),tabs=document.querySelector('.k-subtabs');
     if(m&&tabs)m.scrollTo({top:Math.max(0,tabs.offsetTop-m.offsetTop-16),behavior:'smooth'});},
   cakeModelPick(el){const t=curT(),c=K.cake,m=(t.models||[]).find(z=>z.id===el.dataset.id);if(!m)return;
-    if(c.modelId===m.id)Object.assign(c,{modelId:null,modelTitle:'',modelImage:null});else Object.assign(c,{modelId:m.id,modelTitle:m.title,modelImage:m.image});K.keepScroll=true;render();},
+    if(c.modelId===m.id)Object.assign(c,{modelId:null,modelTitle:'',modelImage:null});else Object.assign(c,{modelId:m.id,modelTitle:m.title,modelImage:m.image});K.keepScroll=true;render();
+    if(c.modelId)setTimeout(()=>{const b=document.querySelector('.modal-b');const s=document.querySelector('[data-flv-step]');if(b&&s)b.scrollTo({top:Math.max(0,s.offsetTop-b.offsetTop-8),behavior:'smooth'});},60);},
   cakeModelClear(){Object.assign(K.cake,{modelId:null,modelTitle:'',modelImage:null});K.keepScroll=true;render();},
   openCart(){K.ov='cart';K.keepScroll=true;render();},
   cartQty(el){const i=K.cart.find(z=>z.key===el.dataset.key);if(!i)return;const d=Number(el.dataset.d);if(i.cake&&d>0&&cakeCount(K.cart)>=MAX_CAKES)return toast(`Maximum ${MAX_CAKES} gâteaux sur-mesure par commande.`);i.qty+=d;if(i.qty<=0)K.cart=K.cart.filter(z=>z!==i);if(K.ov==='cart'&&!K.cart.length)K.ov=null;K.keepScroll=true;render();},
@@ -3446,6 +3508,24 @@ const ACT={
   lockBack(el,e){if(e&&e.preventDefault)e.preventDefault();const t=curT();lockStaff();B=freshB();K=freshK();go('#/b/'+(t?t.slug:'')+(devMode()==='staff'?'/gestion':''));},
   copyStaffLink(){const t=curT();if(t)copyText(location.href.split('#')[0]+'#/b/'+t.slug+'/gestion');},
   reloadOrders(){safe(reloadOrders,'Commandes à jour.');},
+  async pushToggle(){
+    if(PUSH.state==='unsupported'||!pushOk())return toast(/iPhone|iPad/.test(navigator.userAgent)?'Sur iPhone : ajoutez d’abord Prox-e à l’écran d’accueil (Partager › Sur l’écran d’accueil), ouvrez-la depuis l’icône, puis réessayez.':'Les notifications ne sont pas disponibles sur ce navigateur. Essayez avec Chrome.');
+    PUSH.busy=true;render();
+    try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+      if(PUSH.state==='on'){
+        if(sub){await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe();}
+        PUSH.state='off';toast('Alertes désactivées sur cet appareil.');
+      }else{
+        const perm=await Notification.requestPermission();
+        if(perm!=='granted'){toast('Notifications refusées. Autorisez-les dans les réglages du navigateur pour ce site, puis réessayez.');return;}
+        if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+        const j=sub.toJSON();
+        await q(sb.from('push_subscriptions').upsert({tenant_id:D.t.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,label:navigator.userAgent.slice(0,120)},{onConflict:'endpoint'}).select('id'));
+        PUSH.state='on';toast('Alertes activées : cet appareil sonnera à chaque nouvelle commande.');
+      }
+    }catch(e){toast(errMsg(e));}
+    finally{PUSH.busy=false;render();}
+  },
   weekNav(el){B.week=addDays(new Date(B.week),7*Number(el.dataset.d)).toISOString();render();},
   weekToday(){B.week=startOfWeek(new Date()).toISOString();B.day=dayKey(new Date());render();},
   pickDay(el){B.day=el.dataset.day;render();},
