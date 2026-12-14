@@ -1539,7 +1539,7 @@ function v2Err(m){
     [/CRENEAU_COMPLET/,'Ce créneau vient d’être complet : choisissez-en un autre.'],[/CRENEAU_FERME/,'La boutique est fermée sur ce créneau : choisissez-en un autre.'],
     [/CRENEAU_PASSE/,'Ce créneau est trop proche : choisissez-en un plus tard.'],[/HORS_ZONE/,'Cette adresse est hors de la zone de livraison.'],
     [/MINIMUM_LIVRAISON/,'Le montant minimum pour la livraison n’est pas atteint.'],[/ADRESSE_(MANQUANTE|INTROUVABLE)/,'Vérifiez l’adresse de livraison.'],
-    [/MODE_INVALIDE/,'Ce mode de récupération n’est pas proposé par la boutique.'],[/COMMANDE_VIDE/,'Une commande doit garder au moins un article.'],
+    [/MODE_INVALIDE/,'Ce mode de récupération n’est pas proposé par la boutique.'],[/COMMANDE_VIDE/,'Une commande doit garder au moins un article.'],[/Commande trop volumineuse/,'Commande trop volumineuse : 20 gâteaux sur-mesure et 50 articles maximum. Passez une deuxième commande pour le reste.'],
     [/place_order_v2|production_update_order|slot_counts|tenant_payments|fulfillment|order_modifications|delivery_fee_cents|public_token/,V2SQL_MSG]];
   for(const [r,t] of map)if(r.test(m))return t;return null;
 }
@@ -2280,12 +2280,18 @@ function famFromBase(f){if(f.mode==='formats')return f.formats.length?Math.min(.
 function bundleTotal(unit,n,bq,bp){return bq&&bp?Math.floor(n/bq)*bp+(n%bq)*unit:unit*n;}
 function lineTotal(t,i){if(i.cake)return i.price*i.qty;const p=i.productId&&t.products.find(z=>z.id===i.productId);return p?bundleTotal(i.price,i.qty,p.bundleQty,p.bundlePrice):i.price*i.qty;}
 function cartTotal(t,cart){return cart.reduce((s,i)=>s+lineTotal(t,i),0);}
+/* Gâteaux sur-mesure : quantité par ligne (ex. 6 tartes identiques), plafond aligné sur la base (place_order : 20) */
+const MAX_CAKES=20;
+const cakeCount=cart=>cart.reduce((s,i)=>s+(i.cake?i.qty:0),0);
+const cakeSig=c=>c.photos&&c.photos.length?null:JSON.stringify([c.famId||null,c.varId||null,c.units||null,c.sizeId||null,c.flavorId||null,c.parfum||'',c.chars||'',(c.decoIds||[]).slice().sort(),c.inscription||'',c.note||'',c.category||null,c.modelId||null]);
+function pushCake(line){const sig=cakeSig(line.cake);if(cakeCount(K.cart)>=MAX_CAKES){toast(`Maximum ${MAX_CAKES} gâteaux sur-mesure par commande.`);return false;}
+  const ex=sig&&K.cart.find(i=>i.cake&&cakeSig(i.cake)===sig&&i.price===line.price);if(ex){ex.qty++;return true;}K.cart.push(line);return true;}
 const bundleTxt=p=>p&&p.bundleQty&&p.bundlePrice?`${p.bundleQty} pour ${eur(p.bundlePrice)}`:'';
 const cakeSummary=c=>`${c.category?catLabel(c.category)+', ':''}${c.modelTitle?'modèle « '+c.modelTitle+' », ':''}${c.sizeLabel}${c.flavor?', '+c.flavor:''}${c.parfum?', parfum '+c.parfum:''}${c.chars?', chiffres « '+c.chars+' »':''}${c.decos.length?', '+c.decos.join(', '):''}${c.inscription?', inscription « '+c.inscription+' »':''}`;
 function orderLine(t,i,ctl){
   const p=i.productId&&t.products.find(z=>z.id===i.productId);
   const th=i.cake?((i.cake.modelImage||i.cake.thumb)?`<img src="${esc(i.cake.modelImage||i.cake.thumb)}" alt="" style="width:100%;height:100%;object-fit:cover">`:'<canvas data-thumb width="112" height="112" aria-hidden="true"></canvas>'):(p?art(p,112):'<div class="art-ph"><span>🧁</span></div>');
-  const qty=!ctl?`<span class="muted small">Quantité : ${i.qty}</span>`:(i.cake?`<button class="btn-link" data-act="cartDel" data-key="${i.key}">Retirer</button>`:`<div class="qty"><button data-act="cartQty" data-key="${i.key}" data-d="-1" aria-label="Un de moins">${ic('minus')}</button><span>${i.qty}</span><button data-act="cartQty" data-key="${i.key}" data-d="1" aria-label="Un de plus">${ic('plus')}</button></div>`);
+  const qty=!ctl?`<span class="muted small">Quantité : ${i.qty}</span>`:`<div class="qty"><button data-act="cartQty" data-key="${i.key}" data-d="-1" aria-label="Un de moins">${ic('minus')}</button><span>${i.qty}</span><button data-act="cartQty" data-key="${i.key}" data-d="1" aria-label="Un de plus">${ic('plus')}</button></div>${i.cake?` <button class="btn-link" data-act="cartDel" data-key="${i.key}">Retirer</button>`:''}`;
   return `<div class="k-line"><div class="thumb">${th}</div><div><div class="r1"><span>${esc(i.name)}</span><span class="num">${eur(lineTotal(t,i))}</span></div>${i.cake?`<div class="sub">${esc(cakeSummary(i.cake))}</div>`:`<div class="sub">${eur(i.price)} l’unité${bundleTxt(p)?' · '+bundleTxt(p):''}</div>`}<div class="r2">${qty}</div></div></div>`;
 }
 function segHTML(compact,preview){const a=x=>preview?'tabindex="-1"':x;
@@ -3328,9 +3334,9 @@ const ACT={
       /* « Je compose » : la base exige une variété dès que la famille en a ; on envoie celle du parfum choisi (étage de base), sinon la première */
       const sv=v||(compose?(varsOf(f).find(x=>x.name===(multi?c.tierFlv[0]:c.parfum))||varsOf(f)[0]||null):null);
       const cake={parfum:pf,chars,famId:f.id,varId:sv?sv.id:null,units:c.units,decoIds:c.decos.slice(),sizeLabel:unitsLabel(f,c.units),servings:c.units,flavor:v?v.name:'',decos:c.decos.map(id=>(t.cake.decos.find(d=>d.id===id)||{}).label).filter(Boolean),inscription:(c.inscription||'').trim(),note:noteTxt,photos:c.photos.slice(),category:f.group||f.name,modelId:c.modelId||null,modelTitle:c.modelTitle||'',modelImage:c.modelImage||null,thumb:v&&v.image||null};
-      K.cart.push({key:uid(),productId:null,name:f.name+(v?' – '+v.name:''),price:cakePrice(t,c),qty:1,cake});K.cake=null;K.ov=null;K.keepScroll=true;render();toast('Ajouté à la commande.');return;}const sz=t.cake.sizes.find(z=>z.id===c.sizeId),fl=t.cake.flavors.find(z=>z.id===c.flavorId);if(!sz||!fl)return;
+      if(!pushCake({key:uid(),productId:null,name:f.name+(v?' – '+v.name:''),price:cakePrice(t,c),qty:1,cake}))return;K.cake=null;K.ov=null;K.keepScroll=true;render();toast('Ajouté à la commande.');return;}const sz=t.cake.sizes.find(z=>z.id===c.sizeId),fl=t.cake.flavors.find(z=>z.id===c.flavorId);if(!sz||!fl)return;
     const cake={sizeId:sz.id,flavorId:fl.id,decoIds:c.decos.slice(),sizeLabel:sz.label,servings:sz.servings||null,flavor:fl.label,decos:c.decos.map(id=>(t.cake.decos.find(d=>d.id===id)||{}).label).filter(Boolean),inscription:(c.inscription||'').trim(),note:(c.note||'').trim(),photos:c.photos.slice(),category:c.category||null,modelId:c.modelId||null,modelTitle:c.modelTitle||'',modelImage:c.modelImage||null};
-    K.cart.push({key:uid(),productId:null,name:c.category?catLabel(c.category)+' sur-mesure':'Gâteau sur-mesure',price:cakePrice(t,c),qty:1,cake});K.cake=null;K.ov=null;K.keepScroll=true;render();toast('Gâteau sur-mesure ajouté à la commande.');},
+    if(!pushCake({key:uid(),productId:null,name:c.category?catLabel(c.category)+' sur-mesure':'Gâteau sur-mesure',price:cakePrice(t,c),qty:1,cake}))return;K.cake=null;K.ov=null;K.keepScroll=true;render();toast('Gâteau sur-mesure ajouté à la commande.');},
   famTab(el){K.famTab=el.dataset.f;K.keepScroll=true;render();const s=document.querySelector('.k-subtabs');if(s)s.scrollIntoView({block:'nearest'});},
   cakeParfum(el){K.cake.parfum=el.dataset.n;K.keepScroll=true;render();},
   cakeTierMode(el){const t=curT(),c=K.cake,f=(t.fam||[]).find(z=>z.id===c.famId);c.tierMode=el.dataset.m;if(c.tierMode==='multi'&&f&&!c.tiers)c.tiers=Math.min(3,f.tiers);K.keepScroll=true;render();},
@@ -3350,7 +3356,7 @@ const ACT={
     if(c.modelId===m.id)Object.assign(c,{modelId:null,modelTitle:'',modelImage:null});else Object.assign(c,{modelId:m.id,modelTitle:m.title,modelImage:m.image});K.keepScroll=true;render();},
   cakeModelClear(){Object.assign(K.cake,{modelId:null,modelTitle:'',modelImage:null});K.keepScroll=true;render();},
   openCart(){K.ov='cart';K.keepScroll=true;render();},
-  cartQty(el){const i=K.cart.find(z=>z.key===el.dataset.key);if(!i)return;i.qty+=Number(el.dataset.d);if(i.qty<=0)K.cart=K.cart.filter(z=>z!==i);if(K.ov==='cart'&&!K.cart.length)K.ov=null;K.keepScroll=true;render();},
+  cartQty(el){const i=K.cart.find(z=>z.key===el.dataset.key);if(!i)return;const d=Number(el.dataset.d);if(i.cake&&d>0&&cakeCount(K.cart)>=MAX_CAKES)return toast(`Maximum ${MAX_CAKES} gâteaux sur-mesure par commande.`);i.qty+=d;if(i.qty<=0)K.cart=K.cart.filter(z=>z!==i);if(K.ov==='cart'&&!K.cart.length)K.ov=null;K.keepScroll=true;render();},
   cartDel(el){K.cart=K.cart.filter(z=>z.key!==el.dataset.key);if(K.ov==='cart'&&!K.cart.length)K.ov=null;K.keepScroll=true;render();},
   toCheckout(){const t=curT();if(!K.ck)K.ck=freshCk(t);K.ov='checkout';K.keepScroll=true;render();loadSlotCounts(t);},
   ckMode(el){const ck=K.ck;if(!ck||ck.mode===el.dataset.m)return;ck.mode=el.dataset.m;K.keepScroll=true;render();},
@@ -3638,6 +3644,7 @@ const FORMS={
     const pick=new Date(date+'T'+time);const min=new Date(Date.now()+leadMs(t,hasCake));
     if(isNaN(pick)||pick<min)return toast(hasCake?`Un gâteau sur-mesure demande ${fmtLead(t,true)} : choisissez un créneau plus tard.`:SET(t).sameDay?`Choisissez un horaire au moins ${fmtLead(t,false)} plus tard.`:'Pas de commande pour le jour même : choisissez un retrait à partir de demain.');
     if(!ckTimes(t,date,min.getTime(),ck.counts).some(x=>x.s===time))return toast('Ce créneau n’est pas disponible : choisissez-en un autre.');
+    if(cakeCount(K.cart)>MAX_CAKES)return toast(`Maximum ${MAX_CAKES} gâteaux sur-mesure par commande : retirez-en ou passez une deuxième commande.`);
     const online=ck.pay==='online'&&payOnlineOn(t);
     if(online&&!email)return toast('Indiquez votre e-mail pour recevoir la confirmation de paiement.');
     K.sending=true;
@@ -3646,7 +3653,8 @@ const FORMS={
       const cakes=[];
       for(const i of K.cart.filter(x=>x.cake)){const paths=[];
         for(const ph2 of i.cake.photos){const path=`${t.id}/${newId()}.jpg`;const {error}=await sb.storage.from('inspirations').upload(path,ph2.blob,{contentType:'image/jpeg',upsert:false});if(error)throw error;paths.push(path);}
-        cakes.push(i.cake.famId?{family_id:i.cake.famId,variety_id:i.cake.varId,units:i.cake.units,deco_ids:i.cake.decoIds,inscription:i.cake.inscription,note:i.cake.note,photo_paths:paths,model_id:i.cake.modelId||null}:{size_id:i.cake.sizeId,flavor_id:i.cake.flavorId,deco_ids:i.cake.decoIds,inscription:i.cake.inscription,note:i.cake.note,photo_paths:paths,model_id:i.cake.modelId||null,category:i.cake.category||null});}
+        const cakeRow=(i.cake.famId?{family_id:i.cake.famId,variety_id:i.cake.varId,units:i.cake.units,deco_ids:i.cake.decoIds,inscription:i.cake.inscription,note:i.cake.note,photo_paths:paths,model_id:i.cake.modelId||null}:{size_id:i.cake.sizeId,flavor_id:i.cake.flavorId,deco_ids:i.cake.decoIds,inscription:i.cake.inscription,note:i.cake.note,photo_paths:paths,model_id:i.cake.modelId||null,category:i.cake.category||null});
+        for(let n=0;n<Math.max(1,i.qty|0);n++)cakes.push(cakeRow);}
       const note=(()=>{const n=K.cart.filter(i=>!i.cake&&String(i.comment||'').trim()).map(i=>i.name+' : '+String(i.comment).trim().replace(/\s+/g,' '));return n.length?n.join('\n').slice(0,500):null;})();
       let r;
       try{
